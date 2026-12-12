@@ -59,6 +59,7 @@ export {};
  * @property {number} column 1-based column of the first character, in UTF-16 units
  * @property {string} [decoded] tag runs only: the ASCII the tags spell
  * @property {boolean} [decodedTruncated] tag runs only: true when `decoded` stops short of the run
+ * @property {"ideographic"|"mongolian"} [sequence] a lone selector after an ideograph or Mongolian letter, still removed
  */
 
 /**

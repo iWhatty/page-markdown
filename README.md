@@ -309,12 +309,10 @@ its products. What it still fails on these pages:
 
 0.3.0 measured baseline: Browser bundle: about 86.0 KB minified, 31.2 KB gzip (`npm run size`, ceiling 86 KB
 minified). Readability is most of it.
-The 0.3.1 candidate puts trial provenance and diagnostics in the separate
-`page-markdown/trial` entry. `npm run size` gates the main entry and also reports
-the trial bundle size without a trial size gate. 0.3.2: the AP photo and Ars
-gallery fixes bring the main entry to about 86.7 KB minified (`npm run size`, ceiling 87 KB
-minified).
-With text-sanctifier 1.3.17, the main entry is about 87.6 KB minified and
+Since 0.3.1, trial diagnostics live in the separate `page-markdown/trial`
+entry. `npm run size` enforces the main bundle limit and reports the trial
+bundle size separately.
+With text-sanctifier 1.3.18, the main entry is about 87.8 KB minified and
 32.5 KB gzip (`npm run size`, ceiling 88 KB minified).
 
 `npm run ci` runs the contract suite, the type check and the size check, and must
@@ -356,7 +354,9 @@ deliberately has no cloud CI.
   a new character. Zero-width spaces, bidi
   controls and look-alike spaces pass through. It also removes runs that are
   legitimate in some scripts: ideographic variation selectors in CJK names and
-  the Mongolian free variation selectors.
+  the Mongolian free variation selectors. The standalone `removeHiddenText()`
+  helper marks those runs with `sequence` set to `"ideographic"` or
+  `"mongolian"` when a single selector follows its matching base character.
 - **Iframes and closed shadow roots are not captured.**
 - **Text that spells out HTML stays literal.** `&lt;img onerror=…&gt;` in page
   text comes out as `<img onerror=…>`. Sanitize the Markdown before rendering it

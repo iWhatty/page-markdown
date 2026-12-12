@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- With `removeHiddenText` enabled, lone U+FE0E and U+FE0F selectors after ordinary letters are now removed and counted. Presentation selectors after pictographs and in keycaps are kept.
+- The `removeHiddenText()` helper reports an optional `sequence` on removed ideographic and Mongolian selectors. TypeScript callers can read it on `HiddenRun`.
 - Hidden-text cleanup replaces unpaired UTF-16 surrogates so removing an invisible character cannot create a different character.
 
 ## 0.3.2 — 2026-11-16

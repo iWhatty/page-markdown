@@ -117,10 +117,12 @@ if (!facts.length) throw new Error("expected a page fact to check");
 stage("collectPageFacts", facts);
 stage("pageFactsMarkdown", api.pageFactsMarkdown(facts));
 stage("isAdvertisementElement", api.isAdvertisementElement(inert.document.body));
-const hidden = api.removeHiddenText(`a${cp(0xE0041, 0xE0042)}b`);
+const hidden = api.removeHiddenText(`a${cp(0xE0041, 0xE0042)}b ${cp(0x845B, 0xE0100, 0x1820, 0x180B)}`);
 stage("removeHiddenText", hidden);
 stage("hiddenTextOmissions", api.hiddenTextOmissions(hidden.runs));
 lines.push(`same<api.HiddenRun, import("text-sanctifier/hidden").HiddenRun>(true);`);
+// Mutual assignability alone misses fields that are optional on one side.
+lines.push(`same<keyof api.HiddenRun, keyof import("text-sanctifier/hidden").HiddenRun>(true);`);
 
 for (const name of ["VERSION", "DEFAULT_MIN_EXTRACT_CHARS", "DEFAULT_SANITIZE_OPTIONS", "TURNDOWN_OPTIONS"]) literal(`typeof api.${name}`, api[name]);
 sameAs("keyof typeof api.DEFAULT_SANITIZE_OPTIONS", Object.keys(api.DEFAULT_SANITIZE_OPTIONS));
