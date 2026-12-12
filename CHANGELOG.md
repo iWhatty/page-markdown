@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.3 - 2026-12-12
 
 - With `removeHiddenText` enabled, lone U+FE0E and U+FE0F selectors after ordinary letters are now removed and counted. Presentation selectors after pictographs and in keycaps are kept.
 - The `removeHiddenText()` helper reports an optional `sequence` on removed ideographic and Mongolian selectors. TypeScript callers can read it on `HiddenRun`.

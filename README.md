@@ -7,7 +7,7 @@
 [![stars](https://badgen.net/github/stars/iWhatty/page-markdown)](https://github.com/iWhatty/page-markdown)
 [![types](https://badgen.net/npm/types/page-markdown)](https://www.npmjs.com/package/page-markdown)
 
-Current package version: **0.3.2**.
+Current package version: **0.3.3**.
 
 Faithful page-to-Markdown for humans and agents. Give it a web page's DOM and
 it returns clean Markdown plus metadata. It is written for browsers, for
