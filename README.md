@@ -1,5 +1,12 @@
 # page-markdown
 
+[![npm](https://badgen.net/npm/v/page-markdown)](https://www.npmjs.com/package/page-markdown)
+[![downloads](https://badgen.net/npm/dm/page-markdown)](https://www.npmjs.com/package/page-markdown)
+[![bundle size](https://deno.bundlejs.com/?q=page-markdown&badge)](https://bundlejs.com/?q=page-markdown)
+[![license: source-available](https://badgen.net/static/license/source-available/blue)](https://github.com/iWhatty/page-markdown/blob/main/LICENSE)
+[![stars](https://badgen.net/github/stars/iWhatty/page-markdown)](https://github.com/iWhatty/page-markdown)
+[![types](https://badgen.net/npm/types/page-markdown)](https://www.npmjs.com/package/page-markdown)
+
 Current package version: **0.3.2**.
 
 Faithful page-to-Markdown for humans and agents. Give it a web page's DOM and
@@ -35,7 +42,7 @@ npm install page-markdown
 ```
 
 Free for personal, non-commercial academic and fully open-source use. Other
-commercial use needs a licence: see [Licence](#licence).
+commercial use needs a licence. See [License](#license).
 
 ## Usage
 
@@ -353,10 +360,13 @@ deliberately has no cloud CI.
   text comes out as `<img onerror=…>`. Sanitize the Markdown before rendering it
   as HTML.
 
-## Licence
+## License
 
-page-markdown is under the WATT3D Source License: AGPL-3.0 with the Additional
-Terms in [ADDITIONAL_TERMS.md](ADDITIONAL_TERMS.md) (see [LICENSE](LICENSE)).
+Source-available under the WATT3D Source License (AGPL-3.0 with Additional Terms).
+See [LICENSE](https://github.com/iWhatty/page-markdown/blob/main/LICENSE) and
+[ADDITIONAL_TERMS.md](https://github.com/iWhatty/page-markdown/blob/main/ADDITIONAL_TERMS.md)
+for the full terms.
+
 [robots.txt](robots.txt) states the AI-crawler policy.
 
 In short (the licence files govern, and this is not legal advice):
