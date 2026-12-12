@@ -351,7 +351,9 @@ deliberately has no cloud CI.
   panel hidden by a stylesheet alone is kept unless its group names the selected
   one. Tabs marked with neither `role` nor `aria-role` and hidden with
   `class="hidden"` can be lost, with no closing line.
-- **`removeHiddenText` covers hidden runs only.** Zero-width spaces, bidi
+- **`removeHiddenText` preserves character boundaries.** Unpaired UTF-16
+  surrogates become U+FFFD so removing a run cannot join two halves into
+  a new character. Zero-width spaces, bidi
   controls and look-alike spaces pass through. It also removes runs that are
   legitimate in some scripts: ideographic variation selectors in CJK names and
   the Mongolian free variation selectors.

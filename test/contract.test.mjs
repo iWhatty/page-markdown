@@ -982,6 +982,18 @@ test("removeHiddenText removes hidden runs everywhere and counts them in omissio
   ]);
 });
 
+test("hidden-text removal cannot create a code point across a removed span", async () => {
+  const { removeHiddenText, hiddenTextOmissions } = await import("../src/index.js");
+  const emoji = cp(0x1F600);
+  const { text, runs } = removeHiddenText(emoji + "\uD83D\u2062\uDE00");
+  assert.equal(text, emoji + "\uFFFD\uFFFD");
+  assert.equal(runs[0].offset, emoji.length + 1);
+  assert.deepEqual(hiddenTextOmissions(runs), [
+    { kind: "hidden_invisible_operator", count: 1, chars: 1, note: "Invisible operator runs removed" },
+  ]);
+  assert.equal(removeHiddenText("\uD83D").text, "\uFFFD");
+});
+
 test("removeHiddenText keeps subdivision flags and legitimate presentation selectors", async () => {
   const { removeHiddenText } = await import("../src/index.js");
   const wales = cp(0x1F3F4) + tagText("gbwls") + cp(0xE007F);

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Hidden-text cleanup replaces unpaired UTF-16 surrogates so removing an invisible character cannot create a different character.
+
 ## 0.3.2 — 2026-11-16
 
 - Fix a slowdown on pages with many in-page links, such as footnotes, present

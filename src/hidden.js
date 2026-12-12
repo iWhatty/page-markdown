@@ -3,7 +3,7 @@
 // reserved tag-plane code points), found by text-sanctifier's run finder. Legitimate sequences are kept: the
 // England, Scotland and Wales flags and lone presentation selectors after
 // pictographs or in keycaps. This also applies inside fenced code.
-import { findHiddenRuns } from "text-sanctifier/hidden";
+import { removeHiddenRuns } from "text-sanctifier/hidden";
 
 const NOTES = {
   tag: "Hidden tag-character text removed",
@@ -17,16 +17,10 @@ const NOTES = {
  * @returns {{ text: string, runs: import("./types.js").HiddenRun[] }}
  */
 export function removeHiddenText(text) {
-  const source = String(text ?? "");
-  const { runs } = findHiddenRuns(source);
-  if (!runs.length) return { text: source, runs };
-  let out = "";
-  let at = 0;
-  for (const run of runs) {
-    out += source.slice(at, run.offset);
-    at = run.end;
-  }
-  return { text: out + source.slice(at), runs };
+  // Clean each retained span before joining so removal cannot form a new
+  // character from previously separate UTF-16 surrogate halves.
+  const { text: clean, runs } = removeHiddenRuns(String(text ?? ""));
+  return { text: clean, runs };
 }
 
 /**
