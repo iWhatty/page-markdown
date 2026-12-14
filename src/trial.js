@@ -36,7 +36,7 @@ function population(entries, omitted, check, incomplete) {
 }
 
 // JSON character accounting, including escaping, without stringify, temporary
-// per-character strings or a copied/encoded body. Not the HELIOS bridge preflight.
+// per-character strings or a copied/encoded body.
 export function jsonCharacters(value, remaining = JSON_LIMIT) {
   let count = 0;
   if (typeof value === 'string') {
@@ -556,7 +556,7 @@ export class Trial {
         diagnosticCharacters: JSON_LIMIT, exceptionalRecords: ENTRY_LIMIT, rawColourUnits: 2048,
         inertPasses: PASS_LIMIT, outputRangeReferences: RANGE_LIMIT,
         liftedBlockUnits: 2048, liftedTotalUnits: 16384, liftedEntries: 100 }),
-      plannerProtection: 'deferred: HELIOS planner can still receive concealed text' });
+      plannerProtection: 'deferred: downstream consumers can still receive concealed text' });
   }
 }
 

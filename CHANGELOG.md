@@ -31,8 +31,7 @@
   transformations preserve ranges. Custom/unverifiable output is unmatched.
 - Bound source census, metadata and inert provenance work; caps report
   incomplete/unknown coverage. Keep additions separate from extraction and
-  record HELIOS's deferred planner protection. This package slice supplies no
-  heuristic, bridge transport or screenshot proof.
+  warn that downstream consumers can still receive concealed text.
 - Extend count-based cost, fixture parity, hand-labelled range and mutation
   controls.
 
@@ -48,8 +47,7 @@
   matching its own or nearest opaque background
   into capped `concealedText`, with uncapped omission
   counts and notices in both Markdown outputs. Detection is off by default;
-  HELIOS enables it explicitly. Default-on is withdrawn for 0.3.0 and will be
-  reconsidered after a real-site trial. Disabled detection makes no style calls.
+  Disabled detection makes no style calls.
   Static documents retain previous output.
   Whitespace-only groups are excluded from entries, totals, truncation and
   notices, also correcting slice 1; substantive groups retain original
@@ -116,8 +114,7 @@
 
 ## 0.2.0 — 2026-11-07
 
-Fixes for silent content loss, found by live runs in a real extension (HELIOS, in
-Brave): pages lost their main content and reported a normal extraction.
+Fixes for pages that lost their main content while reporting a normal extraction.
 
 A minor version because results change in ways callers can see. `omissions` has two
 new kinds, `inactive_tabs` and `comments`, so an exhaustive `switch` on `kind` in
