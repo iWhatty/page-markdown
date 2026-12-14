@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Readable captures can recover a discussion when the opening post alone would omit a linked thread. Ordinary articles can still omit their comments.
+- Recover large data tables when article extraction drops the entire grid. Keep a full-width title above the column labels in Markdown.
+
 - Readable capture preserves linked notes and pricing disclaimers more often and skips some chapter menus and recently viewed product lists.
 - Check `extraction.emptyOutput` for notice-only or blank output and `extraction.staticFallbackUsed` for alternate content.
 

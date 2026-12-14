@@ -106,3 +106,9 @@ checkout. This writes seven samples per page after warm-up and checks the
 Markdown hash against an uninstrumented conversion. Heap deltas measure
 the change during capture and can include garbage. They do not measure peak
 or retained memory.
+
+To measure a change, pass two separate source directories to the profiler.
+It alternates baseline and candidate order over ten pairs per page, checks
+each whole capture against the uninstrumented baseline, and writes
+`.bench/field/paired.json`. Isolate the optimization from intentional
+changes to output. Both source directories must resolve the same dependencies.

@@ -133,6 +133,45 @@ function removeSkippableBoxes(root) {
   return root;
 }
 
+// Some discussion boards lay out the opening post and replies as sibling
+// tables. Readability may pick just the opening. Require a dominant set of
+// individually addressable replies with links to peers outside the prose.
+// An article followed by a comment widget is not enough evidence.
+function linkedDiscussion(root, kept, keptText, share) {
+  if (!share || root.localName !== "body") return null;
+  const replies = Array.from(root[DOM_QUERY_SELECTOR_ALL]("tr[id] .comment"));
+  if (replies.length < 3 || root[DOM_QUERY_SELECTOR]("article, [role='article']")) return null;
+  const rows = replies.map(reply => reply.closest("tr[id]"));
+  const table = rows[0].closest("table");
+  if (!table || rows.some(row => row.closest("table") !== table)) return null;
+  let topic = table.previousElementSibling;
+  while (topic?.localName === "br") topic = topic.previousElementSibling;
+  if (topic?.localName !== "table" || topic[DOM_QUERY_SELECTOR]("th") || table[DOM_QUERY_SELECTOR]("th")) return null;
+  // Don't replace a separate article just because there are tables below it.
+  const middle = keptText.length >> 1;
+  if (!keptText || !withoutSpaces(topic[DOM_TEXT_CONTENT]).includes(keptText.slice(middle, middle + 60))) return null;
+  const ids = new Set(rows.map(row => row.id));
+  if (ids.size !== rows.length) return null;
+  const chars = replies.reduce((sum, reply) => sum + reply[DOM_TEXT_CONTENT].trim().length, 0);
+  if (chars - kept < MIN_MISSED_CHARS || kept >= chars * share) return null;
+  const linked = rows.filter((row, i) => Array.from(row[DOM_QUERY_SELECTOR_ALL]("a[href^='#']")).some(link => {
+    const id = link[DOM_GET_ATTRIBUTE]("href").slice(1);
+    return id !== row.id && ids.has(id) && !replies[i].contains(link);
+  }));
+  if (linked.length * 2 < rows.length) return null;
+
+  // Move existing nodes on the sanitized copy to keep source attribution.
+  // Preserve the byline link but leave layout spacers and reply controls out.
+  const thread = root.ownerDocument.createElement("div");
+  thread.appendChild(topic);
+  for (const reply of replies) {
+    const byline = reply.closest("td")?.[DOM_QUERY_SELECTOR]("a[href]:not([href^='#'])");
+    if (byline && !reply.contains(byline) && byline[DOM_TEXT_CONTENT].trim()) thread.appendChild(byline);
+    thread.appendChild(reply);
+  }
+  return thread;
+}
+
 // An article above its comments, where Readability kept the article: what's left
 // without them. null for a thread, where what Readability kept is itself a comment.
 function articleWithoutComments(root, articleHtml) {
@@ -166,6 +205,24 @@ function isStoryCardTitle(h2) {
 function lostMostSections(root, kept) {
   const headings = Array.from(root[DOM_QUERY_SELECTOR_ALL]("h2")).filter((h2) => !isStoryCardTitle(h2)).map((h2) => withoutSpaces(h2[DOM_TEXT_CONTENT] || "")).filter(Boolean);
   return headings.length >= MIN_SECTIONS && headings.filter((heading) => !kept.includes(heading)).length * 2 > headings.length;
+}
+
+// An introduction and notes can clear the article-length threshold even
+// when the entire reference grid between them disappeared. Only recover
+// substantial, labelled data grids. Ignore nested and presentational tables.
+function lostDataTable(root, available, html) {
+  if (/<table[\s>]/i.test(html)) return false;
+  for (const table of root[DOM_QUERY_SELECTOR_ALL]("table")) {
+    if (table.matches("[role='presentation'], [role='none'], [aria-hidden='true']")
+      || table[DOM_QUERY_SELECTOR]("table") || table.parentElement?.closest("table")
+      || !table[DOM_QUERY_SELECTOR]("tr > th + th")
+      || withoutSpaces(table[DOM_TEXT_CONTENT] || "").length < Math.max(MIN_MISSED_CHARS, available / 4)) continue;
+    let records = 0;
+    for (const row of table[DOM_QUERY_SELECTOR_ALL]("tr")) {
+      if (row.children.length > 1 && row[DOM_QUERY_SELECTOR]("td") && ++records >= 3) return true;
+    }
+  }
+  return false;
 }
 
 // Layout utilities, which say nothing about content: Tailwind's scroll-mt-2 and
@@ -326,10 +383,21 @@ function extract(doc, options, includeErrorDetail) {
       if (kept < available * share && available - kept >= MIN_MISSED_CHARS) {
         return "extracted_small_share_of_page";
       }
-      return kept < available * share * SECTION_SHARE_FACTOR && lostMostSections(el, keptText)
-        ? "extracted_few_sections_of_page" : "";
+      if (kept < available * share * SECTION_SHARE_FACTOR) {
+        if (lostMostSections(el, keptText)) return "extracted_few_sections_of_page";
+        if (available - kept >= MIN_MISSED_CHARS && lostDataTable(el, available, result.html)) {
+          return "extracted_missing_data_table";
+        }
+      }
+      return "";
     };
     const root = mainContentRoot(doc);
+    const thread = typeof mode === "function" ? null : linkedDiscussion(root, kept, keptText, share);
+    if (thread) {
+      if (options.trial) options.trial.select(thread);
+      return { ...result, html: thread[DOM_INNER_HTML], method: "main_content", fallbackReason: "extracted_small_share_of_page" };
+    }
+    // Trial selection removes source markers before measuring or returning HTML.
     if (options.trial) options.trial.select(root);
     const html = root[DOM_INNER_HTML] || "";
     const available = textLength(html);

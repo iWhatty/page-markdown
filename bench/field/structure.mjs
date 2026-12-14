@@ -1,5 +1,11 @@
 // Read structure before the word scorer adds whitespace nodes.
 const text = node => node.textContent.trim().replace(/\s+/g, ' ');
+function cellText(node) {
+  if (!node.querySelector('br')) return text(node);
+  const copy = node.cloneNode(true);
+  for (const br of copy.querySelectorAll('br')) br.replaceWith(' ');
+  return text(copy);
+}
 const key = (...parts) => JSON.stringify(parts);
 function target(link, url) {
   const raw = link.getAttribute('href');
@@ -14,16 +20,25 @@ export function structure(roots, url) {
   for (const table of select('table')) {
     const rows = [...table.querySelectorAll('tr')].filter(r => r.closest('table') === table)
       .map(row => [...row.children].filter(el => el.matches('td,th')));
+    // An explicit full-width title above the column headings is a caption.
+    // Keep all other spans out of this simple cell comparison.
+    const title = rows[0]?.[0];
+    if (rows[0]?.length === 1 && title.matches('th[colspan]:not([rowspan])')
+        && rows[1]?.length > 1 && Number(title.getAttribute('colspan')) === rows[1].length
+        && rows[1].every(c => c.matches('th'))) rows.shift();
     const [headers, ...body] = rows;
     if (!headers?.length || !headers.every(c => c.matches('th')) ||
         rows.some(row => row.length !== headers.length) ||
-        table.querySelector('[rowspan],[colspan],table')) {
+        rows.some(row => row.some(c => c.matches('[rowspan],[colspan]'))) ||
+        table.querySelector('table')) {
       unsupportedTables++;
       continue;
     }
-    for (const row of body) row.forEach((cell, i) => {
-      cells.push(key(text(row[0]), text(headers[i]), text(cell)));
-    });
+    const labels = headers.map(cellText);
+    for (const row of body) {
+      const values = row.map(cellText);
+      values.forEach((value, i) => cells.push(key(values[0], labels[i], value)));
+    }
   }
   return {
     headings: select('h1,h2,h3,h4,h5,h6').map(h => key(h.localName, text(h))),

@@ -27,3 +27,15 @@ test('swapped values fail even when all words and headers survive', () => {
   assert.deepEqual(compare(grid(1,2), grid(2,1)).cells, { matched: 2, missing: 2, extra: 2 });
   assert.equal(read('<table><tr><th colspan="2">X</th></tr></table>').unsupportedTables, 1);
 });
+
+test('a spanning title does not hide damaged data under real column headings', () => {
+  const rows = '<tr><th>ID</th><th>Label</th></tr><tr><td>1</td><td>One</td></tr>';
+  const input = read('<table><tr><th colspan="2">Title</th></tr>' + rows + '</table>');
+  const output = read('<table>' + rows.replace('One', 'Two') + '</table>');
+  assert.equal(input.unsupportedTables, 0);
+  const split = read('<table>' + rows.replace('Label', 'Row<br>Label').replace('One', 'One<br>Two') + '</table>');
+  const plain = read('<table>' + rows.replace('Label', 'Row Label').replace('One', 'One Two') + '</table>');
+  assert.equal(compare(split, plain).cells.matched, 2);
+  assert.deepEqual(compare(input, output).cells, { matched: 1, missing: 1, extra: 1 });
+  assert.equal(read('<table><tr><th colspan="3">Title</th></tr>' + rows + '</table>').unsupportedTables, 1);
+});

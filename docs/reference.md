@@ -37,6 +37,17 @@ console.log(converter.turndown("<p>Read <mark>this</mark></p>"));
 | `readability` | `{}` | Passed to Readability |
 | `staticFallback` | `false` | For static documents without computed styles, retry an empty sanitized body with parsed `noscript` elements. The retry defaults to full-page extraction and adds a warning. An explicit `extract` still applies. |
 
+When the opening post is a small part of a discussion, readable extraction
+can keep replies from a separate table of linked comments in source order.
+It does not reconstruct visual nesting. For ordinary articles the extractor
+can still leave out a comment section. Inspect `omissions` for that decision.
+
+If Readability drops all tables and retains less than 1.5 times
+`minExtractShare` of the main text, a large labelled grid can trigger
+`extracted_missing_data_table`. This check does not recognize missing rows
+inside a retained table. Set `minExtractShare: 0` to disable these share
+checks, or use `extract: "full"` to bypass article selection altogether.
+
 Use `pageToMarkdown(doc, { url, staticFallback: true })` for saved HTML where
 the only copy of a discussion or article is in a scripting-disabled fallback.
 Only use this if you want that alternate content. It can differ from what a
@@ -71,7 +82,7 @@ The stages are also exported for advanced use: `sanitizeToInertDocument`,
 | `extraction.method` | `string` | `"readability"`, `"main_content"`, `"full_page"`, or the name a custom extractor gave |
 | `extraction.staticFallbackUsed` | `true?` | The capture used parsed noscript content. This describes the source even if no text survived conversion. |
 | `extraction.emptyOutput` | `true?` | Primary Markdown was blank after cleanup and before notices. A notice may still make the returned string nonempty. Absence of this flag does not guarantee complete coverage. |
-| `extraction.fallbackReason` | `string?` | Why extraction fell back: `extracted_small_share_of_page`, `extracted_site_menu` or `extracted_few_sections_of_page` use the main content; `extractor_found_nothing`, `extracted_text_below_minimum` or `extractor_error` use a sufficiently long main-content region for Readability, else the full page. Custom extractors fall back to the full page |
+| `extraction.fallbackReason` | `string?` | Why extraction fell back: `extracted_small_share_of_page`, `extracted_site_menu`, `extracted_few_sections_of_page` or `extracted_missing_data_table` use the main content; `extractor_found_nothing`, `extracted_text_below_minimum` or `extractor_error` use a sufficiently long main-content region for Readability, else the full page. Custom extractors fall back to the full page |
 | `extraction.leadRecovered` | `true?` | A dropped lead paragraph was restored |
 | `extraction.pageFacts` | `number?` | How many facts `pageFacts` appended |
 | `omissions[]` | `{ kind, count, note, chars? }` | What was left out or removed. `kind` is `shadow_content`, `json_line`, `inactive_tabs`, `comments` or a `hidden_*` kind; only `hidden_*` entries have `chars`. All but `hidden_*` also add a closing line to `markdown`, as a fallback does, so a caller that passes on only the Markdown still says so |

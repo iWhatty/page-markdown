@@ -162,7 +162,14 @@ function tableInfo(table) {
   // A GFM cell is one line, so a data table holding code blocks is rendered as
   // blocks too, each cell under its column's header: the code stays fenced.
   const block = layout || Boolean(table[DOM_QUERY_SELECTOR]?.("pre"));
-  info = { layout, block, header: columnHeaders(rows[0]), text: new Map(), ...tableGrid(rows) };
+  // An all-column title above a row of column labels belongs outside the
+  // GFM grid. Otherwise the title becomes column one and the labels are data.
+  const first = rows[0] && rowCells(rows[0]);
+  const title = first?.length === 1 && first[0].nodeName === "TH"
+    && !first[0][DOM_HAS_ATTRIBUTE]("rowspan") && columnHeaders(rows[1])
+    && spanOf(first[0]) === rowCells(rows[1]).reduce((sum, cell) => sum + spanOf(cell), 0)
+    ? rows[0] : null;
+  info = { layout, block, title, header: columnHeaders(rows[title ? 1 : 0]), text: new Map(), ...tableGrid(rows) };
   tables.set(table, info);
   return info;
 }
@@ -309,6 +316,10 @@ function tableRules(turndown) {
     replacement(content, node) {
       if (isBlockCell(node)) return `\n${content}\n`;
       const info = tableInfo(closest(node, "TABLE"));
+      if (node === info.title) {
+        info.titleText = info.text.get(rowCells(node)[0]);
+        return "";
+      }
       return `\n|${content}${slotsMarkdown(info.after.get(node), info)}`;
     },
   });
@@ -321,7 +332,7 @@ function tableRules(turndown) {
   turndown.addRule("pmTable", {
     filter: "table",
     replacement(content, node) {
-      const { block, caption } = tableInfo(node);
+      const { block, caption, titleText } = tableInfo(node);
       if (block) return `\n\n${content}\n\n`;
       const lines = content.split("\n").filter((line) => line.startsWith("|"));
       if (!lines.length) return "\n\n";
@@ -333,7 +344,7 @@ function tableRules(turndown) {
       // GFM needs a header row; the first row serves when the table has none.
       const separator = `|${" --- |".repeat(width)}`;
       const body = [padded[0], separator, ...padded.slice(1)].join("\n");
-      return `\n\n${caption ? `${caption}\n\n` : ""}${body}\n\n`;
+      return `\n\n${caption ? `${caption}\n\n` : ""}${titleText ? `${titleText}\n\n` : ""}${body}\n\n`;
     },
   });
   turndown.addRule("pmTableCaption", {
