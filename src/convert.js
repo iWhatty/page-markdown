@@ -71,7 +71,8 @@ function gfmInlineRules(turndown) {
       const checked = node.nodeName === "INPUT"
         ? Boolean(node.checked) || node[DOM_HAS_ATTRIBUTE]?.("checked")
         : node[DOM_GET_ATTRIBUTE]("aria-checked") === "true";
-      return checked ? "[x] " : "[ ] ";
+      // An ARIA checkbox can wrap the label itself, including links and code.
+      return (checked ? "[x] " : "[ ] ") + content;
     },
   });
 }
@@ -290,14 +291,16 @@ function tableRules(turndown) {
         // Header cells become the labels on the other cells.
         const label = cellLabel(node);
         if (label === null) return "";
-        return label ? `\n\n**${createTurndown().escape(label)}**\n\n${content}\n\n` : `\n\n${content}\n\n`;
+        return label ? `\n\n**${turndown.escape(label)}**\n\n${content}\n\n` : `\n\n${content}\n\n`;
       }
       const info = tableInfo(closest(node, "TABLE"));
       const text = cellText(content);
       info.text.set(node, text);
       // A spanned value holds for each column it covers, unless it's the whole row (a caption).
       const span = spanOf(node);
-      const whole = node.parentNode?.children?.length === 1;
+      // Rowspans can occupy columns on either side of the only new cell.
+      const whole = node.parentNode?.children?.length === 1
+        && info.columns.get(node) === 0 && !info.after.get(node.parentNode)?.some(Boolean);
       return `${slotsMarkdown(info.before.get(node), info)} ${text} |${(whole ? "    |" : ` ${text} |`).repeat(span - 1)}`;
     },
   });
@@ -318,7 +321,8 @@ function tableRules(turndown) {
   turndown.addRule("pmTable", {
     filter: "table",
     replacement(content, node) {
-      if (tableInfo(node).block) return `\n\n${content}\n\n`;
+      const { block, caption } = tableInfo(node);
+      if (block) return `\n\n${content}\n\n`;
       const lines = content.split("\n").filter((line) => line.startsWith("|"));
       if (!lines.length) return "\n\n";
       const width = Math.max(...lines.map((line) => line.split(/(?<!\\)\|/).length - 2));
@@ -328,15 +332,17 @@ function tableRules(turndown) {
       });
       // GFM needs a header row; the first row serves when the table has none.
       const separator = `|${" --- |".repeat(width)}`;
-      const caption = node[DOM_QUERY_SELECTOR]?.("caption")?.[DOM_TEXT_CONTENT]?.trim();
       const body = [padded[0], separator, ...padded.slice(1)].join("\n");
-      return `\n\n${caption ? `${cellText(caption)}\n\n` : ""}${body}\n\n`;
+      return `\n\n${caption ? `${caption}\n\n` : ""}${body}\n\n`;
     },
   });
   turndown.addRule("pmTableCaption", {
     filter: "caption",
     replacement(content, node) {
-      return isBlockCell(node) ? `\n${content}\n` : "";
+      if (isBlockCell(node)) return `\n${content}\n`;
+      // Save the converted caption separately so it cannot become a grid row.
+      tableInfo(closest(node, "TABLE")).caption = content.trim();
+      return "";
     },
   });
 }

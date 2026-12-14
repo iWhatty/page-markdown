@@ -1,0 +1,15 @@
+mdn-map https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map
+python-collections https://docs.python.org/3/library/collections.html
+rust-ownership https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html
+wiki-tea https://en.wikipedia.org/wiki/Tea
+# HTTP 429 wiki-es https://es.wikipedia.org/wiki/Chocolate
+book https://books.toscrape.com/catalogue/the-requiem-red_995/index.html
+# HTTP 403 forum https://stackoverflow.com/questions/231767/what-does-the-yield-keyword-do-in-python
+policy https://www.gov.uk/renew-adult-passport/renew
+blog https://www.paulgraham.com/ds.html
+science https://arxiv.org/abs/1706.03762
+# HTTP 404 news https://www.nasa.gov/missions/webb/nasas-webb-delivers-deepest-infrared-image-of-universe-yet/
+manual https://www.postgresql.org/docs/current/datatype-numeric.html
+es-mdn https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Global_Objects/Promise
+forum-python https://discuss.python.org/t/pep-703-making-the-global-interpreter-lock-optional-in-cpython-acceptance/37075
+# HTTP 404 space https://science.nasa.gov/solar-system/mars/facts/

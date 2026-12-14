@@ -1,0 +1,1127 @@
+{
+  "node": "v24.20.0",
+  "summary": [
+    {
+      "engine": "page-markdown",
+      "recall": 87.8,
+      "precision": 88.1,
+      "f1": 86.1,
+      "medianMs": 36.2
+    },
+    {
+      "engine": "page-markdown-static",
+      "recall": 96.9,
+      "precision": 93.2,
+      "f1": 94.7,
+      "medianMs": 35.9
+    },
+    {
+      "engine": "Defuddle",
+      "recall": 97.8,
+      "precision": 93,
+      "f1": 95,
+      "medianMs": 95.2
+    },
+    {
+      "engine": "Readability+GFM",
+      "recall": 87.9,
+      "precision": 81.5,
+      "f1": 83.9,
+      "medianMs": 21.8
+    },
+    {
+      "engine": "Turndown+GFM",
+      "recall": 90.9,
+      "precision": 63,
+      "f1": 71.9,
+      "medianMs": 16.5
+    },
+    {
+      "engine": "NodeHtmlMarkdown",
+      "recall": 90.8,
+      "precision": 69.9,
+      "f1": 76.5,
+      "medianMs": 11.6
+    }
+  ],
+  "pages": [
+    {
+      "name": "mdn-map",
+      "meta": {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map",
+        "finalUrl": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map",
+        "fetched": "2026-12-14",
+        "charset": "utf-8",
+        "sha256": "4fa500e87919e4ee2f004ed69aa7a700988760359b9576bd953f27070628cf00",
+        "htmlHash": "4fa500e87919e4ee2f004ed69aa7a700988760359b9576bd953f27070628cf00"
+      },
+      "referenceWords": 1300,
+      "results": {
+        "page-markdown": {
+          "recall": 0.9792307692307692,
+          "precision": 0.9822530864197531,
+          "f1": 0.9807395993836672,
+          "words": 1296,
+          "code": 18,
+          "tables": 0,
+          "times": [
+            99.0161999999998,
+            91.6866,
+            85.77279999999973
+          ],
+          "hash": "a8a7458edad92a05173743a15a3022cd65621ad6c01e2352582cc8b8fdd707a1"
+        },
+        "page-markdown-static": {
+          "recall": 0.9792307692307692,
+          "precision": 0.9822530864197531,
+          "f1": 0.9807395993836672,
+          "words": 1296,
+          "code": 18,
+          "tables": 0,
+          "times": [
+            116.58480000000009,
+            100.79649999999992,
+            91.82600000000002
+          ],
+          "hash": "a8a7458edad92a05173743a15a3022cd65621ad6c01e2352582cc8b8fdd707a1"
+        },
+        "Defuddle": {
+          "recall": 0.9553846153846154,
+          "precision": 0.9665369649805448,
+          "f1": 0.9609284332688588,
+          "words": 1285,
+          "code": 18,
+          "tables": 1,
+          "times": [
+            217.01319999999987,
+            114.13080000000014,
+            115.92869999999994
+          ],
+          "hash": "b27e04076626eb6849db7660f3719ac0b263922559a888439ce1b60238a86700"
+        },
+        "Readability+GFM": {
+          "recall": 0.9915384615384616,
+          "precision": 0.9915384615384616,
+          "f1": 0.9915384615384616,
+          "words": 1300,
+          "code": 18,
+          "tables": 1,
+          "times": [
+            53.65259999999989,
+            49.81129999999985,
+            37.60550000000012
+          ],
+          "hash": "c5abec308b9f6f51e6f9f824cdb1e69c363ae4d76cde44bde59a32c55fd3336b"
+        },
+        "Turndown+GFM": {
+          "recall": 1,
+          "precision": 0.7170435741864313,
+          "f1": 0.8352071956312239,
+          "words": 1813,
+          "code": 18,
+          "tables": 1,
+          "times": [
+            34.26200000000017,
+            25.50520000000006,
+            36.09109999999964
+          ],
+          "hash": "7de335e02b64c26db09ecc8d00ff8d9809051015399a8bc4e56b4ae70414d498"
+        },
+        "NodeHtmlMarkdown": {
+          "recall": 1,
+          "precision": 0.7034632034632035,
+          "f1": 0.8259212198221093,
+          "words": 1848,
+          "code": 18,
+          "tables": 1,
+          "times": [
+            47.59230000000002,
+            34.10270000000037,
+            32.024700000000394
+          ],
+          "hash": "cd3226c3d580078c97f5bdc087cd14e594eb632ea501f963d7908812d0c7b5a1"
+        }
+      }
+    },
+    {
+      "name": "es-mdn",
+      "meta": {
+        "url": "https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Global_Objects/Promise",
+        "finalUrl": "https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Global_Objects/Promise",
+        "fetched": "2026-12-14",
+        "charset": "utf-8",
+        "sha256": "b28117099f12bf199fdfaa449d710df708c61303ab4d694a539a91089b527b5f",
+        "htmlHash": "b28117099f12bf199fdfaa449d710df708c61303ab4d694a539a91089b527b5f"
+      },
+      "referenceWords": 2924,
+      "results": {
+        "page-markdown-static": {
+          "recall": 0.9890560875512996,
+          "precision": 0.9780182617517754,
+          "f1": 0.9835062064274783,
+          "words": 2957,
+          "code": 15,
+          "tables": 0,
+          "times": [
+            118.68090000000029,
+            118.3755000000001,
+            138.29410000000007
+          ],
+          "hash": "53811c8437f401a960b376346db8cc77d659156586d2f411858841446f4db263"
+        },
+        "Defuddle": {
+          "recall": 0.9883720930232558,
+          "precision": 0.9620505992010653,
+          "f1": 0.975033738191633,
+          "words": 3004,
+          "code": 15,
+          "tables": 1,
+          "times": [
+            152.1513,
+            176.1887999999999,
+            154.09540000000015
+          ],
+          "hash": "a53c7c6904c1c3c7f72bbdd5f25a13d1b39023de786bfa21c3423b83cc0409ad"
+        },
+        "Readability+GFM": {
+          "recall": 0.9958960328317373,
+          "precision": 0.9788235294117648,
+          "f1": 0.9872859806746906,
+          "words": 2975,
+          "code": 13,
+          "tables": 1,
+          "times": [
+            47.39499999999998,
+            46.93089999999984,
+            56.47679999999946
+          ],
+          "hash": "dcc720d16c66d806fe66cd9ed337bfad3499a45eee56d74ae6040d9ef96990b2"
+        },
+        "Turndown+GFM": {
+          "recall": 1,
+          "precision": 0.8290331726679898,
+          "f1": 0.9065261199813982,
+          "words": 3527,
+          "code": 13,
+          "tables": 1,
+          "times": [
+            34.06700000000001,
+            35.13640000000032,
+            33.61369999999988
+          ],
+          "hash": "eb20bc6605556d371cc86ad588df3a8815bd50e1ddd181868a71fe21126c1b08"
+        },
+        "NodeHtmlMarkdown": {
+          "recall": 1,
+          "precision": 0.818818258190983,
+          "f1": 0.9003849114703618,
+          "words": 3571,
+          "code": 13,
+          "tables": 1,
+          "times": [
+            50.36700000000019,
+            63.46699999999964,
+            38.80130000000008
+          ],
+          "hash": "3b1facaa051006ed4da61b2c540208572d82704cb63ab9882091e861974be06f"
+        },
+        "page-markdown": {
+          "recall": 0.9890560875512996,
+          "precision": 0.9780182617517754,
+          "f1": 0.9835062064274783,
+          "words": 2957,
+          "code": 15,
+          "tables": 0,
+          "times": [
+            121.30729999999994,
+            120.88270000000011,
+            320.29190000000017
+          ],
+          "hash": "53811c8437f401a960b376346db8cc77d659156586d2f411858841446f4db263"
+        }
+      }
+    },
+    {
+      "name": "python-collections",
+      "meta": {
+        "url": "https://docs.python.org/3/library/collections.html",
+        "finalUrl": "https://docs.python.org/3/library/collections.html",
+        "fetched": "2026-12-14",
+        "charset": "utf-8",
+        "sha256": "342765c72531ef85065af3765db2e27decb74c6e84a96427860408caae90fedf",
+        "htmlHash": "342765c72531ef85065af3765db2e27decb74c6e84a96427860408caae90fedf"
+      },
+      "referenceWords": 6623,
+      "results": {
+        "Defuddle": {
+          "recall": 0.9784085761739393,
+          "precision": 0.999383096853794,
+          "f1": 0.9887846189059282,
+          "words": 6484,
+          "code": 45,
+          "tables": 1,
+          "times": [
+            763.8211999999985,
+            623.7526999999991,
+            569.9820999999993
+          ],
+          "hash": "f9763a8b31ad6174b7823ac736bfd297eb25e70eb1c13d04b09aaff332cd7e44"
+        },
+        "Readability+GFM": {
+          "recall": 0.9950173637324475,
+          "precision": 0.966133997947515,
+          "f1": 0.9803629872061886,
+          "words": 6821,
+          "code": 4,
+          "tables": 0,
+          "times": [
+            193.73700000000008,
+            206.66179999999986,
+            181.82569999999942
+          ],
+          "hash": "7b4eeda37b715316de9f61a9615b8be6d808b6e96e6e2b39a01fb548a3eb8822"
+        },
+        "Turndown+GFM": {
+          "recall": 0.9969802204439075,
+          "precision": 0.9126468555632343,
+          "f1": 0.9529513638331649,
+          "words": 7235,
+          "code": 6,
+          "tables": 0,
+          "times": [
+            94.0616,
+            102.28700000000026,
+            98.18759999999929
+          ],
+          "hash": "dc65b2c844a31879c0cc6b311215cef1e7b1e125ca4a801f7ba0591f658c12fa"
+        },
+        "NodeHtmlMarkdown": {
+          "recall": 0.9948663747546429,
+          "precision": 0.9618978102189781,
+          "f1": 0.9781043568618719,
+          "words": 6850,
+          "code": 4,
+          "tables": 1,
+          "times": [
+            71.49629999999979,
+            74.73689999999988,
+            78.42289999999957
+          ],
+          "hash": "3a97c504b070a88babde28b89d8abe8c84ffe5d29e34ad3f778c01c5a5acd0fb"
+        },
+        "page-markdown": {
+          "recall": 0.99803714328854,
+          "precision": 1,
+          "f1": 0.9990176074964104,
+          "words": 6610,
+          "code": 45,
+          "tables": 1,
+          "times": [
+            296.8642,
+            300.5608999999986,
+            319.22809999999845
+          ],
+          "hash": "538f0c1b8d0ed2c10d1b4489412cb94c37e24ff16cabaaad67b336e06722b5ce"
+        },
+        "page-markdown-static": {
+          "recall": 0.99803714328854,
+          "precision": 1,
+          "f1": 0.9990176074964104,
+          "words": 6610,
+          "code": 45,
+          "tables": 1,
+          "times": [
+            303.91219999999976,
+            321.10629999999946,
+            291.1236000000008
+          ],
+          "hash": "538f0c1b8d0ed2c10d1b4489412cb94c37e24ff16cabaaad67b336e06722b5ce"
+        }
+      }
+    },
+    {
+      "name": "rust-ownership",
+      "meta": {
+        "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+        "finalUrl": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+        "fetched": "2026-12-14",
+        "charset": "utf-8",
+        "sha256": "828e1e8b8ca851cf2a5206f227c57441aee669265360a38fce659bcb4b68041a",
+        "htmlHash": "828e1e8b8ca851cf2a5206f227c57441aee669265360a38fce659bcb4b68041a"
+      },
+      "referenceWords": 4327,
+      "results": {
+        "Readability+GFM": {
+          "recall": 1,
+          "precision": 0.9922036230222426,
+          "f1": 0.9960865561694291,
+          "words": 4361,
+          "code": 15,
+          "tables": 0,
+          "times": [
+            15.376099999999497,
+            14.49880000000121,
+            19.05450000000019
+          ],
+          "hash": "17acf4a8c569fffaa5fcfea0ed2cb398b57d456b73b48ffe536a3229bfbea8f1"
+        },
+        "Turndown+GFM": {
+          "recall": 1,
+          "precision": 0.9915215398716773,
+          "f1": 0.9957427223564607,
+          "words": 4364,
+          "code": 15,
+          "tables": 0,
+          "times": [
+            11.640699999999924,
+            10.705900000000838,
+            9.996000000001004
+          ],
+          "hash": "b7f1d7cf712c4b9973f5ad8f5d4a06625a17840f70c4dcc650707ed5da5e01a9"
+        },
+        "NodeHtmlMarkdown": {
+          "recall": 0.9967645019644095,
+          "precision": 0.9899013082396144,
+          "f1": 0.9933210502072778,
+          "words": 4357,
+          "code": 15,
+          "tables": 0,
+          "times": [
+            9.40769999999975,
+            9.681399999999485,
+            5.143000000000029
+          ],
+          "hash": "7d2f33883b7cde22a5984f316cb1b9f0c8213c2584475d319c42126c3eaff644"
+        },
+        "page-markdown": {
+          "recall": 1,
+          "precision": 0.9928866452501147,
+          "f1": 0.9964306275187104,
+          "words": 4358,
+          "code": 15,
+          "tables": 0,
+          "times": [
+            31.6895999999997,
+            32.83050000000003,
+            30.85779999999977
+          ],
+          "hash": "7a8da04c90a8229baa3711492141e2fd23cf2bd9cda7b2516a8dec495245cea6"
+        },
+        "page-markdown-static": {
+          "recall": 1,
+          "precision": 0.9928866452501147,
+          "f1": 0.9964306275187104,
+          "words": 4358,
+          "code": 15,
+          "tables": 0,
+          "times": [
+            35.8682000000008,
+            34.16270000000077,
+            36.31000000000131
+          ],
+          "hash": "7a8da04c90a8229baa3711492141e2fd23cf2bd9cda7b2516a8dec495245cea6"
+        },
+        "Defuddle": {
+          "recall": 0.9979200369771204,
+          "precision": 1,
+          "f1": 0.9989589358010411,
+          "words": 4318,
+          "code": 15,
+          "tables": 0,
+          "times": [
+            44.71300000000156,
+            50.98099999999977,
+            47.54910000000018
+          ],
+          "hash": "f2c085fd0ac64abfca2b919ab94a9cf29014020a084f23401b789d223e4aa85f"
+        }
+      }
+    },
+    {
+      "name": "wiki-tea",
+      "meta": {
+        "url": "https://en.wikipedia.org/wiki/Tea",
+        "finalUrl": "https://en.wikipedia.org/wiki/Tea",
+        "fetched": "2026-12-14",
+        "charset": "utf-8",
+        "sha256": "14ca212a6248b2b5140ca49e9a3649b0078990a5a0d403af761ef0b62ea71397",
+        "htmlHash": "14ca212a6248b2b5140ca49e9a3649b0078990a5a0d403af761ef0b62ea71397"
+      },
+      "referenceWords": 10970,
+      "results": {
+        "Turndown+GFM": {
+          "recall": 0.9999088422971741,
+          "precision": 0.5733925771040251,
+          "f1": 0.7288372093023255,
+          "words": 19130,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            200.53080000000045,
+            218.4530999999988,
+            171.5073999999986
+          ],
+          "hash": "ee85db4eb6224ef470f37a33469d6719b5ed692aa62facc42d0b6e74524d5781"
+        },
+        "NodeHtmlMarkdown": {
+          "recall": 0.9999088422971741,
+          "precision": 0.8751396202329663,
+          "f1": 0.9333730428863172,
+          "words": 12534,
+          "code": 0,
+          "tables": 5,
+          "times": [
+            995.7674999999981,
+            1469.0377000000008,
+            1007.8059999999969
+          ],
+          "hash": "02ff8becb0ed764927959b591f44d43879e372b8768375283dc05faa2faa360b"
+        },
+        "page-markdown": {
+          "recall": 0.9874202370100273,
+          "precision": 0.9999076894673682,
+          "f1": 0.9936247305416686,
+          "words": 10833,
+          "code": 0,
+          "tables": 2,
+          "times": [
+            802.9308999999994,
+            736.7276999999995,
+            665.8653999999988
+          ],
+          "hash": "9f821550cb0cdad1cb65d2be633dbc79b08c458415606395abc38450806bae6a"
+        },
+        "page-markdown-static": {
+          "recall": 0.9874202370100273,
+          "precision": 0.9999076894673682,
+          "f1": 0.9936247305416686,
+          "words": 10833,
+          "code": 0,
+          "tables": 2,
+          "times": [
+            1250.227799999997,
+            729.6985999999997,
+            832.266599999999
+          ],
+          "hash": "9f821550cb0cdad1cb65d2be633dbc79b08c458415606395abc38450806bae6a"
+        },
+        "Defuddle": {
+          "recall": 0.9612579762989972,
+          "precision": 0.9692095588235294,
+          "f1": 0.9652173913043478,
+          "words": 10880,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            764.3155000000006,
+            776.5745999999999,
+            718.8159999999989
+          ],
+          "hash": "bb7666bf14470e4497087b3a6883ad2ec42e0ea52d5e82b0a6eafc5bc118ca0a"
+        },
+        "Readability+GFM": {
+          "recall": 0.9886052871467639,
+          "precision": 0.8715743791690107,
+          "f1": 0.92640840558664,
+          "words": 12443,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            288.4858999999997,
+            289.22520000000077,
+            290.28740000000107
+          ],
+          "hash": "9560368160df4e6d116d28290de180024d150dfb4e76b71a4726491b20364e93"
+        }
+      }
+    },
+    {
+      "name": "book",
+      "meta": {
+        "url": "https://books.toscrape.com/catalogue/the-requiem-red_995/index.html",
+        "finalUrl": "https://books.toscrape.com/catalogue/the-requiem-red_995/index.html",
+        "fetched": "2026-12-14",
+        "charset": "utf-8",
+        "sha256": "0d5b5198aa904b2a6fac14544d70d27cf4a723a710b8745caaaad9bdc8c358a1",
+        "htmlHash": "0d5b5198aa904b2a6fac14544d70d27cf4a723a710b8745caaaad9bdc8c358a1"
+      },
+      "referenceWords": 230,
+      "results": {
+        "NodeHtmlMarkdown": {
+          "recall": 1,
+          "precision": 0.7718120805369127,
+          "f1": 0.8712121212121212,
+          "words": 298,
+          "code": 0,
+          "tables": 1,
+          "times": [
+            1.4369000000006054,
+            2.3255000000026484,
+            1.2314000000005763
+          ],
+          "hash": "6d4cfc1462a51877dbd35a9ebaf19fec9b346eb713636893af63bca45290cbc0"
+        },
+        "page-markdown": {
+          "recall": 0.908695652173913,
+          "precision": 0.8530612244897959,
+          "f1": 0.88,
+          "words": 245,
+          "code": 0,
+          "tables": 1,
+          "times": [
+            14.535500000001775,
+            18.45760000000155,
+            15.000299999999697
+          ],
+          "hash": "e7bb97313f8206e8b5f97a4120e81332b29908e68e456d6322ec73f598135938"
+        },
+        "page-markdown-static": {
+          "recall": 0.908695652173913,
+          "precision": 0.8530612244897959,
+          "f1": 0.88,
+          "words": 245,
+          "code": 0,
+          "tables": 1,
+          "times": [
+            15.495500000000902,
+            15.516300000002957,
+            17.339399999997113
+          ],
+          "hash": "e7bb97313f8206e8b5f97a4120e81332b29908e68e456d6322ec73f598135938"
+        },
+        "Defuddle": {
+          "recall": 1,
+          "precision": 0.8550185873605948,
+          "f1": 0.9218436873747495,
+          "words": 269,
+          "code": 0,
+          "tables": 1,
+          "times": [
+            34.053899999998976,
+            30.691399999999703,
+            34.29619999999704
+          ],
+          "hash": "6e902e23dc15f1ec23ef502946900cf27e443631740cedf97ae3c03ef266b9d8"
+        },
+        "Readability+GFM": {
+          "recall": 0.908695652173913,
+          "precision": 0.7307692307692307,
+          "f1": 0.810077519379845,
+          "words": 286,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            6.5887000000002445,
+            8.535399999997026,
+            7.254799999998795
+          ],
+          "hash": "6cbcd4bd5c4d62658bb7a1834cbe14f9a99637a8c469f6427e8fa30a143588ef"
+        },
+        "Turndown+GFM": {
+          "recall": 1,
+          "precision": 0.6647398843930635,
+          "f1": 0.7986111111111112,
+          "words": 346,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            4.127300000000105,
+            6.395500000002357,
+            4.129299999996874
+          ],
+          "hash": "28b017d44ff8d092b65ebc6aa58a1988b534779c88010ce11146224f459d2c92"
+        }
+      }
+    },
+    {
+      "name": "forum-python",
+      "meta": {
+        "url": "https://discuss.python.org/t/pep-703-making-the-global-interpreter-lock-optional-in-cpython-acceptance/37075",
+        "finalUrl": "https://discuss.python.org/t/pep-703-making-the-global-interpreter-lock-optional-in-cpython-acceptance/37075",
+        "fetched": "2026-12-14",
+        "charset": "utf-8",
+        "sha256": "fceedb77e6520bf6485a6c69b6ebaed096065356e5d5ff117c3884befe4ceb3e",
+        "htmlHash": "fceedb77e6520bf6485a6c69b6ebaed096065356e5d5ff117c3884befe4ceb3e"
+      },
+      "referenceWords": 2973,
+      "results": {
+        "page-markdown": {
+          "recall": 0.0010090817356205853,
+          "precision": 0.3333333333333333,
+          "f1": 0.002012072434607646,
+          "words": 9,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            10.922200000000885,
+            10.987299999997049,
+            22.023699999997916
+          ],
+          "hash": "1348a822032b2631677678d3c62d807e46e2d635a685fc30ee29c83d6141dc03"
+        },
+        "page-markdown-static": {
+          "recall": 1,
+          "precision": 0.8960216998191681,
+          "f1": 0.9451597520267048,
+          "words": 3318,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            30.20600000000195,
+            30.93210000000181,
+            29.488600000000588
+          ],
+          "hash": "d61b79a4de2ce4c440dca62c000d9af9abc170336a893711ec436a646454129d"
+        },
+        "Defuddle": {
+          "recall": 0.9609821728893374,
+          "precision": 0.9639001349527665,
+          "f1": 0.9624389422267138,
+          "words": 2964,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            107.48879999999917,
+            99.91570000000138,
+            108.97229999999763
+          ],
+          "hash": "6212dff78c9fb0dae3d5cc0a8912872f16ba10bfbb45802529b035ed8cf5b2ef"
+        },
+        "Readability+GFM": {
+          "recall": 0,
+          "precision": 0,
+          "f1": 0,
+          "words": 0,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            38.214899999999034,
+            28.371500000001106,
+            33.561799999999494
+          ],
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "Turndown+GFM": {
+          "recall": 0,
+          "precision": 0,
+          "f1": 0,
+          "words": 0,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            20.417900000000373,
+            31.62029999999868,
+            24.674800000000687
+          ],
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "NodeHtmlMarkdown": {
+          "recall": 0,
+          "precision": 0,
+          "f1": 0,
+          "words": 0,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            7.586699999999837,
+            7.196800000001531,
+            6.653800000000047
+          ],
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "policy",
+      "meta": {
+        "url": "https://www.gov.uk/renew-adult-passport/renew",
+        "finalUrl": "https://www.gov.uk/renew-adult-passport/renew",
+        "fetched": "2026-12-14",
+        "charset": "utf-8",
+        "sha256": "b82c816508b8286d234f68d3a829db3e6ba379ac0bd431454403aa04e060d73f",
+        "htmlHash": "b82c816508b8286d234f68d3a829db3e6ba379ac0bd431454403aa04e060d73f"
+      },
+      "referenceWords": 278,
+      "results": {
+        "page-markdown-static": {
+          "recall": 0.8848920863309353,
+          "precision": 0.9534883720930233,
+          "f1": 0.917910447761194,
+          "words": 258,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            32.71600000000035,
+            30.083499999997002,
+            33.64380000000165
+          ],
+          "hash": "d3097a85ac753b317dabfcf2d2bee0fd6c22013622c5936a2eb1b74bc2f4eb8a"
+        },
+        "Defuddle": {
+          "recall": 1,
+          "precision": 0.996415770609319,
+          "f1": 0.9982046678635548,
+          "words": 279,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            82.10499999999956,
+            77.11759999999776,
+            365.88920000000144
+          ],
+          "hash": "90dfed1ab8855228eebf93a2e823a996e355b60a70cf0152a5617394060907d1"
+        },
+        "Readability+GFM": {
+          "recall": 0.8848920863309353,
+          "precision": 0.9534883720930233,
+          "f1": 0.917910447761194,
+          "words": 258,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            9.963500000001659,
+            16.027299999997922,
+            12.810499999999593
+          ],
+          "hash": "d3097a85ac753b317dabfcf2d2bee0fd6c22013622c5936a2eb1b74bc2f4eb8a"
+        },
+        "Turndown+GFM": {
+          "recall": 1,
+          "precision": 0.36578947368421055,
+          "f1": 0.535645472061657,
+          "words": 760,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            16.237199999999575,
+            23.05279999999766,
+            12.762699999999313
+          ],
+          "hash": "00595049b4fe0e92b9949364e815f35926ac4db1943a996ce0a592ad82418fe1"
+        },
+        "NodeHtmlMarkdown": {
+          "recall": 1,
+          "precision": 0.3648293963254593,
+          "f1": 0.5346153846153846,
+          "words": 762,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            11.635699999998906,
+            4.223399999998946,
+            11.75079999999798
+          ],
+          "hash": "75cca84029cd04f358ecdc2cd5a75f6350d326925f89600b0506f0a281a536e5"
+        },
+        "page-markdown": {
+          "recall": 0.8848920863309353,
+          "precision": 0.9534883720930233,
+          "f1": 0.917910447761194,
+          "words": 258,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            43.22559999999794,
+            32.67789999999877,
+            36.161199999998644
+          ],
+          "hash": "d3097a85ac753b317dabfcf2d2bee0fd6c22013622c5936a2eb1b74bc2f4eb8a"
+        }
+      }
+    },
+    {
+      "name": "blog",
+      "meta": {
+        "url": "https://www.paulgraham.com/ds.html",
+        "finalUrl": "https://www.paulgraham.com/ds.html",
+        "fetched": "2026-12-14",
+        "charset": "utf-8",
+        "sha256": "9c6462bb8899b2d8850c78844a72e686f39d86fb71712ed28345e01d4739a8d2",
+        "htmlHash": "9c6462bb8899b2d8850c78844a72e686f39d86fb71712ed28345e01d4739a8d2"
+      },
+      "referenceWords": 4368,
+      "results": {
+        "Defuddle": {
+          "recall": 0.9972527472527473,
+          "precision": 1,
+          "f1": 0.9986244841815681,
+          "words": 4356,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            30.7487000000001,
+            30.15520000000106,
+            34.63719999999739
+          ],
+          "hash": "b70974b881fb111e9870a0386057d658f493fd0110d788e6d3c1fee605595f75"
+        },
+        "Readability+GFM": {
+          "recall": 0.99496336996337,
+          "precision": 0.9988508388876121,
+          "f1": 0.9969033146002982,
+          "words": 4351,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            19.952400000001944,
+            9.489799999999377,
+            10.775900000000547
+          ],
+          "hash": "9b294b3b5836fc98fdd7c88ae1145287a0cd873bbe82aa7ff228dd7dd36fa644"
+        },
+        "Turndown+GFM": {
+          "recall": 1,
+          "precision": 0.7580701145435612,
+          "f1": 0.8623889437314907,
+          "words": 5762,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            7.100000000002183,
+            9.489299999997456,
+            9.274300000000949
+          ],
+          "hash": "c3b168d58ec2fa4a04da6cb0c8cee0193e274174537a48cd6b8547863170abd4"
+        },
+        "NodeHtmlMarkdown": {
+          "recall": 0.9995421245421245,
+          "precision": 0.9997710098465766,
+          "f1": 0.9996565540927304,
+          "words": 4367,
+          "code": 0,
+          "tables": 2,
+          "times": [
+            9.077699999998003,
+            12.940199999997276,
+            13.974900000001071
+          ],
+          "hash": "03e82f9a8130ba418536e3bb6a793df670d67c401ba6d32cff2dfc0e00887abb"
+        },
+        "page-markdown": {
+          "recall": 0.99496336996337,
+          "precision": 0.9988508388876121,
+          "f1": 0.9969033146002982,
+          "words": 4351,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            33.47040000000197,
+            23.942299999998795,
+            24.30240000000049
+          ],
+          "hash": "9b294b3b5836fc98fdd7c88ae1145287a0cd873bbe82aa7ff228dd7dd36fa644"
+        },
+        "page-markdown-static": {
+          "recall": 0.99496336996337,
+          "precision": 0.9988508388876121,
+          "f1": 0.9969033146002982,
+          "words": 4351,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            24.78019999999742,
+            28.05789999999979,
+            25.469099999998434
+          ],
+          "hash": "9b294b3b5836fc98fdd7c88ae1145287a0cd873bbe82aa7ff228dd7dd36fa644"
+        }
+      }
+    },
+    {
+      "name": "science",
+      "meta": {
+        "url": "https://arxiv.org/abs/1706.03762",
+        "finalUrl": "https://arxiv.org/abs/1706.03762",
+        "fetched": "2026-12-14",
+        "charset": "utf-8",
+        "sha256": "af8c8702f1c65b70972fefe2118fa8cc09a609999b1d612be5e02986162e6326",
+        "htmlHash": "af8c8702f1c65b70972fefe2118fa8cc09a609999b1d612be5e02986162e6326"
+      },
+      "referenceWords": 197,
+      "results": {
+        "Readability+GFM": {
+          "recall": 0.9187817258883249,
+          "precision": 0.47883597883597884,
+          "f1": 0.6295652173913043,
+          "words": 378,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            15.059799999999086,
+            20.177899999998772,
+            15.915499999999156
+          ],
+          "hash": "798193b411f12a4a863cb245a020e658b8ec1ad50334213ce17d44824411446e"
+        },
+        "Turndown+GFM": {
+          "recall": 1,
+          "precision": 0.20061099796334012,
+          "f1": 0.3341815097540288,
+          "words": 982,
+          "code": 0,
+          "tables": 0,
+          "times": [
+            16.505600000000413,
+            25.220799999999144,
+            11.301899999998568
+          ],
+          "hash": "f7fec526582e2ab601bddebacfd2af250cc66dd628f72afb4b6884cba1ff65e5"
+        },
+        "NodeHtmlMarkdown": {
+          "recall": 1,
+          "precision": 0.25452196382428943,
+          "f1": 0.4057672502574665,
+          "words": 774,
+          "code": 0,
+          "tables": 1,
+          "times": [
+            4.32129999999961,
+            4.556899999999587,
+            3.2171000000016647
+          ],
+          "hash": "3c9d6309ed4553581110f0b92b522634a816290bd43845bffb89748bc9033c8c"
+        },
+        "page-markdown": {
+          "recall": 0.9187817258883249,
+          "precision": 0.5973597359735974,
+          "f1": 0.724,
+          "words": 303,
+          "code": 0,
+          "tables": 1,
+          "times": [
+            34.81159999999727,
+            27.85440000000017,
+            32.392400000000634
+          ],
+          "hash": "cf7aa0b64b1a82b25a4cf91975854eba5b9e916854ee646fcfe6cdd92a203ab5"
+        },
+        "page-markdown-static": {
+          "recall": 0.9187817258883249,
+          "precision": 0.5973597359735974,
+          "f1": 0.724,
+          "words": 303,
+          "code": 0,
+          "tables": 1,
+          "times": [
+            29.539600000000064,
+            39.63699999999881,
+            30.481299999999464
+          ],
+          "hash": "cf7aa0b64b1a82b25a4cf91975854eba5b9e916854ee646fcfe6cdd92a203ab5"
+        },
+        "Defuddle": {
+          "recall": 0.9238578680203046,
+          "precision": 0.5759493670886076,
+          "f1": 0.7095516569200779,
+          "words": 316,
+          "code": 0,
+          "tables": 1,
+          "times": [
+            64.77040000000125,
+            53.8724000000002,
+            63.111000000000786
+          ],
+          "hash": "809c3ab502685bb25304873225fd95348ccb0679ca282261e94c9b9faae057d3"
+        }
+      }
+    },
+    {
+      "name": "manual",
+      "meta": {
+        "url": "https://www.postgresql.org/docs/current/datatype-numeric.html",
+        "finalUrl": "https://www.postgresql.org/docs/current/datatype-numeric.html",
+        "fetched": "2026-12-14",
+        "charset": "utf-8",
+        "sha256": "e9740c1a04372d16aa9c007cb9a586db8ea668e1850daa9c826fe2742806f794",
+        "htmlHash": "e9740c1a04372d16aa9c007cb9a586db8ea668e1850daa9c826fe2742806f794"
+      },
+      "referenceWords": 2431,
+      "results": {
+        "Turndown+GFM": {
+          "recall": 1,
+          "precision": 0.9211822660098522,
+          "f1": 0.958974358974359,
+          "words": 2639,
+          "code": 0,
+          "tables": 2,
+          "times": [
+            17.736900000003516,
+            11.863600000004226,
+            12.898099999998522
+          ],
+          "hash": "4b0e1e4a2dfaff829319ff4ef58e7beb5ebb65899813c36d4ea663082fdaf873"
+        },
+        "NodeHtmlMarkdown": {
+          "recall": 0.9987659399424106,
+          "precision": 0.95141065830721,
+          "f1": 0.9745133453742725,
+          "words": 2552,
+          "code": 0,
+          "tables": 3,
+          "times": [
+            6.644199999998818,
+            11.062200000000303,
+            12.72609999999986
+          ],
+          "hash": "8e0e03faa45a09d4134f45335d08771f0e12aaec70eddb81c3a59cae3d2cd415"
+        },
+        "page-markdown": {
+          "recall": 0.9942410530645824,
+          "precision": 1,
+          "f1": 0.9971122112211221,
+          "words": 2417,
+          "code": 9,
+          "tables": 1,
+          "times": [
+            48.9926000000014,
+            48.452400000001944,
+            44.61679999999615
+          ],
+          "hash": "5c7b761ce8b8bc3b061da22eb2f7a8079702cda5345c8d0d67084df7afd8cd18"
+        },
+        "page-markdown-static": {
+          "recall": 0.9942410530645824,
+          "precision": 1,
+          "f1": 0.9971122112211221,
+          "words": 2417,
+          "code": 9,
+          "tables": 1,
+          "times": [
+            48.138300000002346,
+            48.82129999999597,
+            46.24669999999605
+          ],
+          "hash": "5c7b761ce8b8bc3b061da22eb2f7a8079702cda5345c8d0d67084df7afd8cd18"
+        },
+        "Defuddle": {
+          "recall": 0.9942410530645824,
+          "precision": 0.9415660303856642,
+          "f1": 0.9671868747499,
+          "words": 2567,
+          "code": 9,
+          "tables": 1,
+          "times": [
+            99.77880000000005,
+            95.22140000000218,
+            86.61149999999907
+          ],
+          "hash": "0b94700f0c963b5434e8e158d0708e453a6f6601de37a16527efc665a8ff83d8"
+        },
+        "Readability+GFM": {
+          "recall": 0.9942410530645824,
+          "precision": 1,
+          "f1": 0.9971122112211221,
+          "words": 2417,
+          "code": 0,
+          "tables": 1,
+          "times": [
+            21.82440000000497,
+            23.673399999999674,
+            20.01039999999921
+          ],
+          "hash": "f3741eacc0bc908223cf9347205e9a5b54a814ad7866bb862af092fe9cf7cbd8"
+        }
+      }
+    }
+  ]
+}

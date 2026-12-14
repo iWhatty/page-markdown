@@ -1,5 +1,6 @@
 import Readability from '@mozilla/readability/Readability.js';
 import { runPipeline } from './pipeline.js';
+import { validateOptions } from './options.js';
 import { sanitizeToInertDocument as sanitize } from './sanitize.js';
 
 // Trial-only source observations. Callers must branch BEFORE constructing this
@@ -571,6 +572,7 @@ export class Trial {
  * @returns {PageMarkdownResult}
  */
 export function pageToMarkdown(input, options = {}) {
+  validateOptions(options);
   return runPipeline(input, options, options.diagnostics === 'trial' ? new Trial(input) : null);
 }
 

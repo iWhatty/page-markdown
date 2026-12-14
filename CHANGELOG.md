@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- For saved pages with no body text, `staticFallback: true` can recover parsed `noscript` content. The result includes a warning when this happens.
+- Preserve links and code in table captions, values across mixed row and column spans, and labels inside ARIA checkboxes.
+- `pageToMarkdown` now reports `extractor_error` without exception details. Hidden-text cleanup also covers omitted tab labels.
+- Invalid conversion options now throw early. Check mode names, boolean flags and extraction thresholds.
 - Link removal now handles escaped parentheses and quoted titles, and preserves literal Markdown inside multi-backtick code spans.
 - Each `createTurndown()` call now returns an independent converter. Keep that instance to reuse custom rules. Other conversions use the default rules.
 

@@ -3,7 +3,7 @@ import { DOM_GET_ATTRIBUTE, DOM_QUERY_SELECTOR, DOM_TEXT_CONTENT, DOM_DOCUMENT_E
 // sanitize → standardize → extract → convert → clean (→ mode) (→ hidden text)
 import { sanitizeToInertDocument } from "./sanitize.js";
 import { standardizeDocument } from "./standardize.js";
-import { extractContent } from "./extract.js";
+import { extractForCapture } from "./extract.js";
 import { htmlToMarkdown } from "./convert.js";
 import { cleanMarkdown, applyMode, mapOutsideFences } from "./clean.js";
 import { collectMetadata } from "./metadata.js";
@@ -68,6 +68,7 @@ function hasTopHeading(markdown) {
  *   code included), fullPageMarkdown and metadata; omissions count the runs
  *   removed from the Markdown
  * @property {import("./types.js").SanitizeOptions} [sanitize] see DEFAULT_SANITIZE_OPTIONS
+ * @property {boolean} [staticFallback=false] Recover parsed noscript content from empty static documents.
  * @property {import("./types.js").ReadabilityOptions} [readability] options passed to Readability
  */
 
@@ -92,7 +93,27 @@ export function runPipeline(input, options = {}, trial = null) {
     ...options.sanitize,
     detectConcealedText: options.detectConcealedText ?? options.sanitize?.detectConcealedText ?? false,
   };
-  const { document: inert, omissions, concealment } = sanitizeToInertDocument(input, sanitizeOptions, trial);
+  let capture = sanitizeToInertDocument(input, sanitizeOptions, trial);
+  let recovered = false;
+  // Only retry an empty static page. Never interpret a raw HTML string, bypass
+  // caller exclusions, or merge an inactive copy into ordinary page content.
+  if (options.staticFallback && input === doc && !doc.defaultView?.getComputedStyle
+      && sanitizeOptions.stripNoscript !== true && !capture.document.body.textContent?.trim()
+      && doc.body?.querySelector("noscript > *")) {
+    const retry = sanitizeToInertDocument(input, { ...sanitizeOptions, stripNoscript: false }, trial);
+    for (const fallback of retry.document.body.querySelectorAll("noscript")) {
+      if (!fallback.firstElementChild || !fallback.textContent?.trim()) continue;
+      const wrapper = retry.document.createElement("div");
+      while (fallback.firstChild) wrapper.appendChild(fallback.firstChild);
+      fallback.replaceWith(wrapper);
+      recovered = true;
+    }
+    if (recovered) {
+      capture = retry;
+      warnings.push("Captured parsed noscript content from an empty static page");
+    }
+  }
+  const { document: inert, omissions, concealment } = capture;
   const standardizeOptions = { url: baseUrl(doc, url), concealment };
   if (trial) standardizeOptions.trial = trial;
   const standardization = standardizeDocument(inert, standardizeOptions);
@@ -100,13 +121,14 @@ export function runPipeline(input, options = {}, trial = null) {
   if (concealment.check === "incomplete") warnings.push("Concealed text check incomplete: computed-style values unavailable");
   if (concealment.summary.truncated) warnings.push("Concealed text report truncated at capture limits; counts include uncapped text");
   const extractOptions = {
-    extract: options.extract,
+    // An alternate page often contains a whole discussion, not one article.
+    extract: options.extract ?? (recovered ? "full" : undefined),
     minExtractChars: options.minExtractChars,
     minExtractShare: options.minExtractShare,
     readability: options.readability,
   };
   if (trial) { trial.start(inert); extractOptions.trial = trial; }
-  const extraction = extractContent(inert, extractOptions);
+  const extraction = extractForCapture(inert, extractOptions);
   if (trial) trial.clean(inert);
   const fallbackTarget = extraction.method === "main_content" ? "the main content" : "the full page";
   if (extraction.fallbackReason) {
@@ -150,6 +172,11 @@ export function runPipeline(input, options = {}, trial = null) {
   }
   if (standardization.omittedTabs.length) {
     const count = standardization.omittedTabs.length;
+    // Clean the source label once so the stats, structured omission and
+    // Markdown notice all describe the same text.
+    if (options.removeHiddenText) {
+      standardization.omittedTabs = standardization.omittedTabs.map(label => removeHiddenText(label).text);
+    }
     const labels = standardization.omittedTabs.filter(Boolean).map(escapeMarkdown).join(", ");
     omissionList.push({ kind: "inactive_tabs", count, note: labels ? `Other tabs not included: ${labels}` : `${count} other tab(s) not included` });
   }

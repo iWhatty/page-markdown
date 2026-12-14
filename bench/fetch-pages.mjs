@@ -23,19 +23,22 @@ function decode(bytes, contentType) {
 }
 
 const only = process.argv.slice(2);
-const lines = fs.readFileSync("bench/pages.txt", "utf8").split(/\r?\n/).filter((l) => l.trim() && !l.startsWith("#"));
+const list = only[0] === "--field" ? "bench/field/pages.txt" : "bench/pages.txt";
+if (list !== "bench/pages.txt") only.shift();
+const lines = fs.readFileSync(list, "utf8").split(/\r?\n/).filter((l) => l.trim() && !l.startsWith("#"));
 let failed = 0;
 for (const line of lines) {
   const [name, url] = line.trim().split(/\s+/);
   if (only.length && !only.includes(name)) continue;
   try {
-    const response = await fetch(url, { headers: { "user-agent": UA }, redirect: "follow" });
+    const response = await fetch(url, { headers: { "user-agent": UA }, redirect: "follow", signal: AbortSignal.timeout(20000) });
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const { label, html } = decode(bytes, response.headers.get("content-type") || "");
     const sha256 = createHash("sha256").update(bytes).digest("hex");
     fs.writeFileSync(path.join(OUT, `${name}.html`), html);
-    fs.writeFileSync(path.join(OUT, `${name}.json`), `${JSON.stringify({ url, finalUrl: response.url, fetched: new Date().toISOString().slice(0, 10), charset: label, sha256 }, null, 2)}\n`);
+    const htmlHash = createHash("sha256").update(html).digest("hex");
+    fs.writeFileSync(path.join(OUT, `${name}.json`), `${JSON.stringify({ url, finalUrl: response.url, fetched: new Date().toISOString().slice(0, 10), charset: label, sha256, htmlHash }, null, 2)}\n`);
     console.log(`${response.status} ${name} ${html.length} chars (${label})`);
   } catch (error) {
     failed += 1;

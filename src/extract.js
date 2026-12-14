@@ -195,6 +195,35 @@ function copyDocument(doc) {
  * @returns {Extraction}
  */
 export function extractContent(doc, options = {}) {
+  return extract(doc, options, true);
+}
+
+// Keep low-level diagnostic detail available to the caller who runs this
+// stage directly. A thrown value can have accessors or no string conversion.
+function failureReason(error) {
+  try {
+    const message = typeof error === "string" ? error : Object.getOwnPropertyDescriptor(error, "message")?.value;
+    if (typeof message === "string" && message) return `extractor_error: ${message}`;
+  } catch {
+    // A proxy can reject inspection. Still use the ordinary fallback.
+  }
+  return "extractor_error";
+}
+
+// Never copy exception messages into a capture. They can include page text,
+// local file paths or application state that is unrelated to the article.
+/** @type {typeof extractContent} */
+export function extractForCapture(doc, options = {}) {
+  return extract(doc, options, false);
+}
+
+/**
+ * @param {Document} doc
+ * @param {NonNullable<Parameters<typeof extractContent>[1]>} options
+ * @param {boolean} includeErrorDetail
+ * @returns {Extraction}
+ */
+function extract(doc, options, includeErrorDetail) {
   const mode = options.extract ?? "readable";
   const full = () => ({ html: bodyHtml(doc, options.trial), method: "full_page" });
 
@@ -232,7 +261,7 @@ export function extractContent(doc, options = {}) {
       };
     }
   } catch (error) {
-    failure = `extractor_error: ${/** @type {any} */ (error)?.message || error}`;
+    failure = includeErrorDetail ? failureReason(error) : "extractor_error";
   }
 
   // Too little from the default extractor: the page's own <main>, if it marks

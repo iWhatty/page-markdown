@@ -88,10 +88,17 @@ See the [API reference](https://github.com/iWhatty/page-markdown/blob/main/docs/
 for options, result fields, extraction limits and the optional
 `page-markdown/trial` diagnostics.
 
+For saved HTML where all discussion posts are inside a parsed `noscript`
+fallback, try `pageToMarkdown(doc, { url, staticFallback: true })`. This can
+recover alternate content when the sanitized page has no text. Check
+`result.warnings` to see when recovery ran. See the
+[comparison on 11 saved pages](https://github.com/iWhatty/page-markdown/blob/main/bench/field/RESULTS.md)
+for examples and limitations.
+
 ## Browser size
 
 The browser build includes Mozilla Readability, Turndown and text-sanctifier.
-The main entry measures **88.2 KB minified, 32.7 KB gzip** in the current
+The main entry measures **91.1 KB minified, 33.5 KB gzip** in the current
 source tree. Trial diagnostics use a separate entry. Run `npm run size` in
 the repository for both totals and each dependency's contribution.
 
