@@ -43,6 +43,8 @@ export {};
  * @property {Extraction["method"]} method
  * @property {string} [fallbackReason] why extraction fell back to the full page or the main content
  * @property {true} [leadRecovered] a dropped lead paragraph was restored
+ * @property {true} [staticFallbackUsed] a parsed noscript fallback supplied the capture source
+ * @property {true} [emptyOutput] primary Markdown was blank after cleanup, before notices
  * @property {number} [pageFacts] how many facts `pageFacts` appended
  */
 

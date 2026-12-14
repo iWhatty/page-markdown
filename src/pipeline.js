@@ -230,6 +230,10 @@ export function runPipeline(input, options = {}, trial = null) {
       if (typeof value === "string") result.metadata[key] = removeHiddenText(value).text;
     }
   }
+  // Recovery describes the source. Even a recovered page can become empty
+  // during conversion or cleanup. Appended notices are never page content.
+  if (recovered) result.extraction.staticFallbackUsed = true;
+  if (!result.markdown.trim()) result.extraction.emptyOutput = true;
   // A caller may pass on only the Markdown, so what changes the content says so
   // in it too. Tab labels are page text: hidden-text removal applies to them.
   const notices = [

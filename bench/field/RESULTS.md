@@ -1,7 +1,7 @@
 # Static HTML field review, 2026-12-14
 
 Eleven saved pages, five converters and a second configuration of page-markdown.
-These results describe the working source in this revision. The published package
+These results describe the source at `c5f71f4`. The published package
 may differ. The static option was developed after seeing the forum failure.
 This is a diagnostic set, not a held-out accuracy estimate.
 
@@ -91,3 +91,18 @@ Keep the local snapshots for like-for-like comparisons. Re-fetching can change
 the inputs. Compare the decoded hashes in [the run record](run.json) to your
 local results. The runner writes Markdown and scores under `.bench/field/`.
 Third-party HTML and generated Markdown stay out of Git.
+
+### Additional checks available in later revisions
+
+Run `node --test bench/field/structure.test.mjs` to check the scoring rules.
+New score files include counts of matched, missing and extra ordered headings,
+links with resolved destinations, preformatted blocks and table cells keyed
+by first column and header. Complex grids and tables without a header row
+are counted separately. Inspect those manually.
+
+On Node 24, run `node --expose-gc bench/field/profile.mjs` under an exclusive
+timing window. An optional source directory lets you profile an earlier
+checkout. This writes seven samples per page after warm-up and checks the
+Markdown hash against an uninstrumented conversion. Heap deltas measure
+the change during capture and can include garbage. They do not measure peak
+or retained memory.

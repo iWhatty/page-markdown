@@ -69,6 +69,8 @@ The stages are also exported for advanced use: `sanitizeToInertDocument`,
 | `metadata.headline` | `string?` | The heading chosen for the capture |
 | `metadata.extractedTitle`, `byline` | `string?` | What the extractor reported |
 | `extraction.method` | `string` | `"readability"`, `"main_content"`, `"full_page"`, or the name a custom extractor gave |
+| `extraction.staticFallbackUsed` | `true?` | The capture used parsed noscript content. This describes the source even if no text survived conversion. |
+| `extraction.emptyOutput` | `true?` | Primary Markdown was blank after cleanup and before notices. A notice may still make the returned string nonempty. Absence of this flag does not guarantee complete coverage. |
 | `extraction.fallbackReason` | `string?` | Why extraction fell back: `extracted_small_share_of_page`, `extracted_site_menu` or `extracted_few_sections_of_page` use the main content; `extractor_found_nothing`, `extracted_text_below_minimum` or `extractor_error` use a sufficiently long main-content region for Readability, else the full page. Custom extractors fall back to the full page |
 | `extraction.leadRecovered` | `true?` | A dropped lead paragraph was restored |
 | `extraction.pageFacts` | `number?` | How many facts `pageFacts` appended |

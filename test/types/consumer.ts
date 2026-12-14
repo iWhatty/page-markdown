@@ -82,6 +82,8 @@ export const fullPage: string = result.fullPageMarkdown ?? "";
 export const headline: string | undefined = result.metadata.headline;
 export const facts: number | undefined = result.extraction.pageFacts;
 export const recovered: true | undefined = result.extraction.leadRecovered;
+export const alternateSource: true | undefined = result.extraction.staticFallbackUsed;
+export const emptyOutput: true | undefined = result.extraction.emptyOutput;
 // @ts-expect-error fullPageMarkdown is absent without includeFullPage
 export const unchecked: string = result.fullPageMarkdown;
 

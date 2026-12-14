@@ -67,10 +67,27 @@ const SKIP_KEPT = "blockquote, iframe, video, audio, pre, table, h1";
 const MAX_END_MARKER_CHARS = 60;
 const MAX_SKIPPED_SHARE = 0.25;
 
+// A trailing list of history cards can attach other products' prices to
+// the current article. Require both an explicit label and linked thumbnails
+// with linked titles. A price list or a choice of variants must stay.
+const HISTORY_LABEL = /^(?:(?:products|items) you recently viewed|recently viewed(?: products| items)?)$/i;
+function removeHistoryCards(root) {
+  for (const list of root[DOM_QUERY_SELECTOR_ALL]("article > ul:last-child")) {
+    const heading = list.previousElementSibling;
+    if (!heading?.previousElementSibling || !heading.matches("h2, h3") || !HISTORY_LABEL.test(heading[DOM_TEXT_CONTENT].trim())) continue;
+    const cards = Array.from(list.children);
+    if (cards.length < 2 || !cards.every(card => card.matches("li") && card[DOM_QUERY_SELECTOR]("a[href] img")
+      && card[DOM_QUERY_SELECTOR]("h3 a[href], h4 a[href]"))) continue;
+    heading.remove();
+    list.remove();
+  }
+}
+
 // "Skip Most read and continue reading": a box that opens with a link to the end
 // marker it closes with. The page itself says it interrupts the text (BBC's
 // most-read and podcast boxes), in whatever language.
 function removeSkippableBoxes(root) {
+  removeHistoryCards(root);
   const links = Array.from(root[DOM_QUERY_SELECTOR_ALL]("a[href^='#']"));
   if (!links.length) return root;
   const size = (el) => withoutSpaces(el[DOM_TEXT_CONTENT] || "");
@@ -86,6 +103,18 @@ function removeSkippableBoxes(root) {
     const id = link[DOM_GET_ATTRIBUTE]("href").slice(1);
     const end = id && ends.get(id);
     if (!end || end.contains(link) || !root.contains(link) || !root.contains(end)) continue;
+    // A skip link can also jump over a sibling chapter menu directly to
+    // the current section. Leave ordinary links and instructional lists alone.
+    const menu = link.nextElementSibling;
+    // Keep site-level navigation visible to the main-content fallback check.
+    if (menu?.nextElementSibling === end && link.closest(MAIN)
+      && menu.matches("nav, [role='navigation']")
+      && /^\s*skip\b/i.test(link[DOM_TEXT_CONTENT]) && menu[DOM_QUERY_SELECTOR_ALL]("li a[href]").length >= 2
+      && !menu[DOM_QUERY_SELECTOR](SKIP_KEPT + ", p, form")) {
+      menu.remove();
+      link.remove();
+      continue;
+    }
     const label = size(link);
     const marker = size(end);
     if (!label || !marker || marker.length > MAX_END_MARKER_CHARS) continue;
@@ -147,10 +176,18 @@ const LAYOUT_CLASS = /^(?:\S+:)?(?:-?scroll-[mp][a-z]?-\S+|overflow(?:-[xy])?-(?
 // Docusaurus's heading "anchorTargetHideOnScrollNavbar" matches "scroll", and so
 // does the scroll-mt-2 on every code block of Docker's docs.
 function withoutMisleadingNames(doc) {
-  // Single-paragraph FAQ wrappers can fail Readability's link-density check.
-  for (const el of Array.from(doc[DOM_QUERY_SELECTOR_ALL]("details div")).reverse()) {
+  // Readability discards role=alert even on an article's inline warning.
+  // Keep labelled prose while leaving dismissible alerts alone.
+  for (const alert of doc[DOM_QUERY_SELECTOR_ALL]("article [role='alert']")) {
+    if (alert[DOM_FIRST_ELEMENT_CHILD]?.matches("strong, b") && !alert[DOM_QUERY_SELECTOR]("button, input, form, [role='button']")) {
+      alert[DOM_REMOVE_ATTRIBUTE]("role");
+    }
+  }
+  // Single-paragraph FAQ and note wrappers can fail Readability's link-density
+  // check, losing an exception along with the link explaining it.
+  for (const el of Array.from(doc[DOM_QUERY_SELECTOR_ALL]("details div, div[role='note']")).reverse()) {
     const p = el[DOM_FIRST_ELEMENT_CHILD];
-    if (p?.localName === "p" && el.children.length === 1 && el[DOM_TEXT_CONTENT] === p[DOM_TEXT_CONTENT]
+    if (p?.localName === "p" && el.children.length === 1 && el[DOM_TEXT_CONTENT].trim() === p[DOM_TEXT_CONTENT].trim()
       && !isHiddenElement(el) && el[DOM_GET_ATTRIBUTE]("aria-hidden") !== "true") el.replaceWith(...Array.from(el.childNodes));
   }
   for (const heading of Array.from(doc[DOM_QUERY_SELECTOR_ALL]("h1, h2, h3, h4, h5, h6"))) {

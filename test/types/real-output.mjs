@@ -40,6 +40,8 @@ function builtPages() {
   const json = JSON.stringify({ a: 1, b: "x".repeat(2000) });
   return [
     [parse(ARTICLE), { diagnostics: 'trial' }],
+    [parse("<html><body><noscript><p>Alternate</p></noscript></body></html>"), { staticFallback: true }],
+    [parse("<html><body></body></html>"), {}],
     [concealed, { extract: "full", detectConcealedText: true }],
     [shadow, { extract: "full", sanitize: { shadowNodeLimit: 1 } }],
     [parse(`<html><body><p>${LOREM}</p><p>${json}</p></body></html>`), { extract: "full" }],

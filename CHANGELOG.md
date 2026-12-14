@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Readable capture preserves linked notes and pricing disclaimers more often and skips some chapter menus and recently viewed product lists.
+- Check `extraction.emptyOutput` for notice-only or blank output and `extraction.staticFallbackUsed` for alternate content.
+
 - For saved pages with no body text, `staticFallback: true` can recover parsed `noscript` content. The result includes a warning when this happens.
 - Preserve links and code in table captions, values across mixed row and column spans, and labels inside ARIA checkboxes.
 - `pageToMarkdown` now reports `extractor_error` without exception details. Hidden-text cleanup also covers omitted tab labels.
