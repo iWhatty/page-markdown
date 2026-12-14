@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Avoid joining details from separate product offers during recovery. Trial diagnostics now flag restored title credits and product details.
+
 - Readable capture can recover product options, prices and availability, article credits and linked steps in guides.
 - Preserve indentation in more code examples, numeric superscripts and subscripts, stacked fractions and standalone TeX expressions.
 

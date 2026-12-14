@@ -149,7 +149,7 @@ export {};
  * @property {{blocks: TrialPopulation, lifted: TrialPopulation, pendingOpacity: TrialPopulation, unsupportedColours: TrialPopulation}} populations
  * @property {{sourceNodes: number, sourceDepth: number, sourceUnits: number, diagnosticCharacters: number, exceptionalRecords: number, rawColourUnits: number, inertPasses: number, outputRangeReferences: number, liftedBlockUnits: number, liftedTotalUnits: number, liftedEntries: number}} limits
  * @property {"complete"|"unmatched"} provenance
- * @property {{title: boolean, recoveredLead: boolean, pageFacts: number}} additions
+ * @property {{title: boolean, recoveredLead: boolean, pageFacts: number, titleCredit?: true, productDetails?: true}} additions
  * @property {string} plannerProtection
  */
 

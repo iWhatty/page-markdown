@@ -7,6 +7,13 @@ function clean(value, limit = 500) {
   return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, limit);
 }
 
+// A reviewer may be the first author-like element Readability encounters.
+export function reviewByline(doc, text) {
+  if (!text || !doc.querySelector(".productView-product, .product-info, [itemtype$='/Product']")) return false;
+  const nodes = doc[DOM_QUERY_SELECTOR_ALL](".productReview-author, .review-author, [itemtype$='/Review'] [itemprop='author']");
+  return Array.from(nodes).some(node => clean(node[DOM_TEXT_CONTENT]) === clean(text));
+}
+
 function hidden(el) {
   return isHiddenElement(el) || el[DOM_GET_ATTRIBUTE]("aria-hidden") === "true";
 }
@@ -33,6 +40,23 @@ export function visibleAttribution(doc, headline) {
     const date = times.length === 1 ? visibleLabel(times[0], 60) : "";
     const published = date ? times[0][DOM_GET_ATTRIBUTE]("datetime") : "";
     if (author) return { author, date, published, subtitle: "" };
+    return;
+  }
+
+  // Some articles have no header element. Require a date directly after
+  // the opening heading and a single explicit author in the next block.
+  const stamp = title.nextElementSibling;
+  if (title.matches("article > h1:first-child") && stamp?.matches("p.date")) {
+    const block = stamp.nextElementSibling;
+    const date = visibleLabel(stamp, 40);
+    if (!block?.matches("div") || !/^\d{1,2} \p{L}{3,12} \d{4}$/u.test(date)) return;
+    const names = block[DOM_QUERY_SELECTOR_ALL]("[rel~='author']");
+    const groups = block[DOM_QUERY_SELECTOR_ALL](".author");
+    if (names.length !== 1 || groups.length !== 1 || groups[0].parentElement !== block) return;
+    const link = names[0];
+    if (!link.matches("a[href]") || !groups[0].contains(link) || link.closest("aside, nav, footer, article") !== title.parentElement) return;
+    const author = visibleLabel(link);
+    if (author) return { author, date, published: date, subtitle: "" };
     return;
   }
 

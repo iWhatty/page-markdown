@@ -474,7 +474,7 @@ export class Trial {
   /**
    * @param {import('./types.js').ConcealmentCheck} check
    * @param {boolean} custom
-   * @param {{title: boolean, recoveredLead: boolean, pageFacts: number}} additions
+   * @param {import('./types.js').TrialDiagnostics['additions']} additions
    * @param {boolean} [liftedTextTruncated]
    * @returns {import('./types.js').TrialDiagnostics}
    */

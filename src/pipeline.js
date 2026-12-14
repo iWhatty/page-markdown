@@ -6,7 +6,7 @@ import { standardizeDocument } from "./standardize.js";
 import { extractForCapture } from "./extract.js";
 import { htmlToMarkdown } from "./convert.js";
 import { cleanMarkdown, applyMode, mapOutsideFences } from "./clean.js";
-import { collectMetadata, visibleAttribution } from "./metadata.js";
+import { collectMetadata, visibleAttribution, reviewByline } from "./metadata.js";
 import { recoverLeadParagraph, chooseHeadline, htmlText } from "./refine.js";
 import { collectPageFacts, pageFactsMarkdown, escapeMarkdown } from "./facts.js";
 import { recoverProduct } from "./product.js";
@@ -155,12 +155,17 @@ export function runPipeline(input, options = {}, trial = null) {
     ({ html: extractedHtml, recovered: leadRecovered } = recoverLeadParagraph(extractedHtml, inert, pageMetadata.description));
   }
   const headline = chooseHeadline(inert, { ...pageMetadata, extractedTitle: extraction.title });
+  let productAdded = false;
   if (extraction.method === "readability" && typeof options.extract !== "function") {
-    extractedHtml = recoverProduct(inert, extractedHtml, url);
+    const enriched = recoverProduct(inert, extractedHtml, url);
+    productAdded = enriched !== extractedHtml;
+    extractedHtml = enriched;
   }
 
   const main = toMarkdown(extractedHtml, mode);
   const readable = ["readability", "main_content"].includes(extraction.method);
+  const byline = readable && typeof options.extract !== "function" && reviewByline(inert, extraction.byline)
+    ? undefined : extraction.byline;
   const credit = readable && input === doc && headline && typeof options.extract !== "function"
     ? visibleAttribution(inert, headline) : undefined;
   if (credit) {
@@ -169,9 +174,11 @@ export function runPipeline(input, options = {}, trial = null) {
   }
   // Readability lifts the article's H1 out as its title; put a clean heading
   // back so the capture stands alone, unless the body still has a top-level one.
+  let creditLine = "";
   if (options.includeTitle !== false && readable && mode !== "text_only") {
     if (headline && !hasTopHeading(main.markdown)) {
-      main.markdown = `# ${headline}\n\n${missingCredit(credit, extractedHtml)}${main.markdown}`;
+      creditLine = missingCredit(credit, extractedHtml);
+      main.markdown = `# ${headline}\n\n${creditLine}${main.markdown}`;
       if (trial) trial.titleAdded = true;
     }
   }
@@ -217,7 +224,7 @@ export function runPipeline(input, options = {}, trial = null) {
       ...pageMetadata,
       ...(headline ? { headline } : {}),
       ...(extraction.title ? { extractedTitle: extraction.title } : {}),
-      ...(credit || extraction.byline ? { byline: credit?.author || extraction.byline } : {}),
+      ...(credit || byline ? { byline: credit?.author || byline } : {}),
     },
     extraction: {
       method: extraction.method,
@@ -273,6 +280,8 @@ export function runPipeline(input, options = {}, trial = null) {
   if (trial) result.diagnostics = trial.finish(concealment.check,
     typeof options.extract === 'function' || !!options.readability?.serializer,
     { title: trial.titleAdded,
+      ...(creditLine ? { titleCredit: /** @type {const} */ (true) } : {}),
+      ...(productAdded ? { productDetails: /** @type {const} */ (true) } : {}),
       recoveredLead: leadRecovered, pageFacts: pageFacts.length }, concealment.summary.truncated);
   return result;
 }

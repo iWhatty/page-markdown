@@ -28,7 +28,7 @@ const TABS = "[role='tab'], sp-tab, sl-tab";
 const MAX_INACTIVE_PANEL_CHARS = 5000;
 const MAX_TAB_LABEL_CHARS = 40;
 // Asides that are part of the text: notes and warnings. Readability drops every <aside>.
-const NOTE_ASIDE = /(?:^|[\s_-])(?:aside|admonition|callout|note|tip|caution|warning|danger)(?:$|[\s_-])/i;
+const NOTE_ASIDE = /(?:^|[\s_-])(?:aside|admonition|callout|note|tip|caution|warning|danger|fact[-_ ]check)(?:$|[\s_-])/i;
 const OTHER_ASIDE = /related|sidebar|share|promo|newsletter|toc\b/i;
 // As URL parsers read a scheme: control characters and spaces don't count.
 const isUnsafeUrl = (value) => /^(?:javascript|vbscript|data):/i.test(String(value).replace(/[\x00-\x20]+/g, ""));

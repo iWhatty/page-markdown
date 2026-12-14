@@ -81,7 +81,7 @@ The stages are also exported for advanced use: `sanitizeToInertDocument`,
 | `metadata.description`, `author`, `published`, `modified`, `siteName`, `lang` | `string` | From meta tags and JSON-LD, `""` when the page doesn't state them. `siteName` falls back to the hostname |
 | `metadata.headline` | `string?` | The heading chosen for the capture |
 | `metadata.extractedTitle` | `string?` | Title reported by the extractor |
-| `metadata.byline` | `string?` | Recognized title-block byline, otherwise the extractor's byline |
+| `metadata.byline` | `string?` | Recognized title-block byline, otherwise the extractor's byline. Readable capture excludes matching product review credits. |
 | `extraction.method` | `string` | `"readability"`, `"main_content"`, `"full_page"`, or the name a custom extractor gave |
 | `extraction.staticFallbackUsed` | `true?` | The capture used parsed noscript content. This describes the source even if no text survived conversion. |
 | `extraction.emptyOutput` | `true?` | Primary Markdown was blank after cleanup and before notices. A notice may still make the returned string nonempty. Absence of this flag does not guarantee complete coverage. |
@@ -177,7 +177,12 @@ The optional `diagnostics` result uses `page-markdown.trial.v1` and contains:
 - `census`, `populations`, `limits`, `status`, `limit`, `provenance`,
   `liftedTextTruncated`, `observedAt` and slot `projections`.
 - `additions`: generated title, recovered lead and page-fact counts, separate
-  from extraction membership. `plannerProtection` warns that consumers can still
+  from extraction membership. Optional `titleCredit: true` means a subtitle,
+  author or date was inserted below the heading. Optional `productDetails: true`
+  means offer details or model links were added before conversion. These flags
+  describe recovery steps. Generated labels do not identify verbatim source
+  ranges, and a missing flag says nothing about completeness.
+  `plannerProtection` warns that consumers can still
   receive concealed text.
 
 `source-locator.v1` uses all-node child indexes from the document root (including

@@ -4,7 +4,9 @@ import { isHiddenElement } from "./extract.js";
 // Readability can choose a long description or FAQ and discard the actual
 // offer. Only use visible text from the standardized copy, never metadata,
 // form values, inferred prices or the product cards surrounding it.
-const PRODUCT = '[itemtype$="/Product"], .product-info, .product-info-main';
+const PRODUCT = '[itemtype$="/Product"], .product-info, .product-info-main, .productView-product';
+const OFFER = '[itemtype$="/Offer"], [itemprop~="offers"], [data-variant-id]';
+const BUSY = '[aria-busy="true"]';
 const CHOICES = ".product-options, .product-variants, .product-selection, .product-selection-area";
 const EXCLUDE = 'nav, footer, aside, [role="navigation"], [hidden], [aria-hidden="true"], template, noscript, script, style, del, s, .old-price, .related, .recommendations, .product-card, .product-item, .product-pod, .product_pod';
 const squash = text => text.replace(/\s+/g, " ").trim();
@@ -30,12 +32,37 @@ function addLine(container, label, value) {
   container.appendChild(row);
 }
 
+// Some storefronts keep stock beside the quantity control in a sibling
+// section. Ignore accessory selectors and unrelated purchase forms.
+function purchaseStock(root) {
+  if (!root.matches(".productView-product")) return "";
+  const view = root.closest(".productView");
+  if (!view || view.querySelectorAll(".productView-product").length !== 1) return "";
+  const forms = view.querySelectorAll(".productView-options > form[data-cart-item-add]");
+  if (forms.length !== 1 || forms[0].closest(".productView") !== view) return "";
+  const labels = forms[0].querySelectorAll(":scope > .form-field--increments + div");
+  if (labels.length !== 1 || labels[0].closest(BUSY) || labels[0].querySelector(BUSY)) return "";
+  const text = shortText(labels[0]);
+  return /^(?:in stock|out of stock|sold out)$/i.test(text) ? text : "";
+}
+
 function recoverOffer(container, root, article) {
+  // An offer may be nested inside a variant. Sibling offers can have
+  // complementary fields (one SKU and another price) with no conflicting
+  // values. Require a single visible chain before joining any fields.
+  let scope = root;
+  for (const candidate of root.querySelectorAll(OFFER)) {
+    if (candidate.closest(PRODUCT) !== root || !visible(candidate)) continue;
+    if (candidate.closest("article") !== root.closest("article")) continue;
+    if (!scope.contains(candidate)) return;
+    scope = candidate;
+  }
+
   // Repeated mobile and desktop copies are common. If different SKUs or
   // prices are presented together we cannot safely associate a single offer.
   /** @type {Array<[string, string, RegExp]>} */
   const fields = [
-    ["SKU", '[itemprop="sku"], .sku', /^SKU(?:\s*:\s*|\s+)/i],
+    ["SKU", '[itemprop="sku"], .sku, td[data-product-sku]', /^SKU(?:\s*:\s*|\s+)/i],
     ["Product ID", '[itemprop="productID"], .product_id, .product-id', /^Product ID(?:\s*:\s*|\s+)/i],
     ["Price", '[itemprop="price"], .product-price, .price', /^Price(?:\s*:\s*|\s+)/i],
     ["Availability", '[itemprop="availability"], .stock, .availability', /^Availability(?:\s*:\s*|\s+)/i],
@@ -43,15 +70,24 @@ function recoverOffer(container, root, article) {
   const values = new Map();
   for (const [label, selector, prefix] of fields) {
     for (const node of root.querySelectorAll(selector)) {
-      if (node.closest(PRODUCT) !== root || node.closest("table, li")) continue;
+      if (node.closest(PRODUCT) !== root || node.closest("li")) continue;
+      if (node.closest("table")) {
+        if (label !== "SKU" || !node.matches("td[data-product-sku]") || node.parentElement.children.length !== 2
+          || !node.previousElementSibling || !/^SKU\s*:?$/i.test(shortText(node.previousElementSibling))) continue;
+      }
       if (node.closest("article") !== root.closest("article")) continue;
       const value = shortText(node).replace(prefix, "");
       if (!value) continue;
+      if (node.closest(BUSY) || node.querySelector(BUSY)) return;
       if (values.has(label) && values.get(label) !== value) return;
       values.set(label, value);
     }
   }
   if (!/\d/.test(values.get("Price") || "") || values.size < 2) return;
+  if (values.has("SKU") && !values.has("Availability")) {
+    const stock = purchaseStock(root);
+    if (stock) values.set("Availability", stock);
+  }
   for (const [label, value] of values) {
     const needle = label === "Product ID" ? label + ": " + value : value;
     if (!article.includes(" " + needle + " ")) addLine(container, label, value);
@@ -60,6 +96,7 @@ function recoverOffer(container, root, article) {
   // by itself or treat a discounted amount as the ordinary unit price.
   for (const table of root.querySelectorAll("table")) {
     if (table.closest(PRODUCT) !== root || table.closest("li") || !visible(table)) continue;
+    if (table.closest(BUSY) || table.querySelector(BUSY)) continue;
     if (table.closest("article") !== root.closest("article")) continue;
     const lines = table.querySelectorAll("tr");
     if (lines.length < 3 || lines.length > 24 || table.querySelector("table")) continue;

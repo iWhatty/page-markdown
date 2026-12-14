@@ -51,3 +51,58 @@ test("descriptive choices retain their own URLs and respect the output mode", ()
     assert.equal(recoverProduct(fixture(other), description, url), description);
   }
 });
+
+test("complementary fields in separate offers never become a synthetic purchase", () => {
+  for (const boundary of ['itemtype="https://schema.org/Offer"', 'itemprop="offers"', 'data-variant-id="x"']) {
+    const doc = fixture('<div ' + boundary + '><span class="sku">F-42</span></div>' +
+      '<div ' + boundary.replace('"x"', '"y"') + '><span class="price">$18</span></div>');
+    const { markdown } = pageToMarkdown(doc, { url });
+    assert.match(markdown, /Build a sensor/);
+    assert.doesNotMatch(markdown, /F-42|\$18/);
+  }
+});
+
+test("a labeled SKU table and purchase stock stay separate from accessories and related products", () => {
+  const form = '<form data-cart-item-add><div><span class="price">$5</span>In stock</div>' +
+    '<div class="form-field--increments">Quantity</div><div><span>OUT OF STOCK</span></div></form>';
+  const view = '<div class="productView sidebar"><section><div class="productView-product">' +
+    '<h1>Finch</h1><span class="price">$18</span><table><tr><td>SKU:</td>' +
+    '<td data-product-sku>F-42</td></tr></table></div></section>' +
+    '<section class="productView-options">' + form + '</section>' +
+    '<div class="related"><span class="price">$27</span></div></div>';
+  const capture = content => pageToMarkdown(parseHTML("<html><body>" + content + description +
+    "</body></html>").document, { url }).markdown;
+  const result = capture(view);
+  assert.match(result, /SKU: F-42\n\nPrice: \$18\n\nAvailability: OUT OF STOCK/);
+  assert.doesNotMatch(result, /\$5|\$27/);
+  assert.doesNotMatch(capture(view.replace("SKU:", "Model:")), /SKU: F-42/);
+  for (const other of [form + form, form.replace("<span>OUT", "<span hidden>OUT"),
+    form.replace("OUT OF STOCK", "Case is in stock")]) {
+    assert.doesNotMatch(capture(view.replace(form, other)), /Availability:/);
+  }
+});
+
+test("a customer review cannot supply the product byline", () => {
+  const doc = fixture(offer);
+  doc.querySelector("article").insertAdjacentHTML("afterbegin", '<p class="productReview-author">Posted by Buyer</p>');
+  assert.equal(pageToMarkdown(doc, { url }).metadata.byline, undefined);
+  doc.querySelector("p").className = "author";
+  assert.equal(pageToMarkdown(doc, { url }).metadata.byline, "Posted by Buyer");
+});
+
+test("offer recovery follows a changing variant only once its visible fields settle", () => {
+  const doc = fixture('<div aria-busy="true">Reviews loading</div><div data-variant-id="a">' + offer + '</div>' +
+    '<div data-variant-id="b" hidden><div itemprop="offers">' +
+    '<span class="sku">F-43</span><span class="price">$24</span></div></div>');
+  const [first, second] = doc.querySelectorAll("[data-variant-id]");
+  const capture = () => pageToMarkdown(doc, { url }).markdown;
+  assert.match(capture(), /SKU: F-42\n\nPrice: \$18/);
+  second.removeAttribute("hidden");
+  first.setAttribute("hidden", "");
+  second.setAttribute("aria-busy", "true");
+  assert.doesNotMatch(capture(), /F-42|F-43|\$18|\$24/);
+  second.setAttribute("aria-busy", "false");
+  const settled = capture();
+  assert.match(settled, /SKU: F-43\n\nPrice: \$24/);
+  assert.doesNotMatch(settled, /F-42|\$18|In stock/);
+});

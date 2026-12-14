@@ -41,6 +41,30 @@ test("structured metadata takes priority, and hidden or ambiguous names are not 
   }
 });
 
+test("an opening article date and adjacent linked author supply a single credit", () => {
+  const stamp = '<p class="date">12 April 2024</p>';
+  const name = '<a href="/bio" rel="author">Sal Example</a>';
+  const group = '<div class="author"><p>' + name + '</p></div>';
+  function capture(info) {
+    return pageToMarkdown(page('<article><h1>' + title + '</h1>' + info +
+      '<div>' + prose.repeat(6) + '</div></article>'));
+  }
+  const result = capture(stamp + '<div>' + group + '</div>');
+  assert.equal(result.metadata.author, "Sal Example");
+  assert.equal(result.metadata.published, "12 April 2024");
+  for (const text of ["Sal Example", "12 April 2024"]) assert.equal(result.markdown.split(text).length, 2);
+  for (const info of [
+    stamp + '<div>' + group + group + '</div>',
+    stamp + '<div>' + group.replace(name, name + name) + '</div>',
+    stamp + '<div hidden>' + group + '</div>',
+    stamp + '<div>' + group.replace(name, '<aside>' + name + '</aside>') + '</div>',
+    stamp + '<p>Body</p><div>' + group + '</div>',
+    stamp.replace("12 April", "Updated 12 April") + '<div>' + group + '</div>',
+  ]) {
+    assert.equal(capture(info).metadata.author, "");
+  }
+});
+
 test("a print title page restores the subtitle, author and year only when dropped", () => {
   const header = "<h1>" + title + "</h1><h3>Our subtitle</h3><h2>By Four Authors</h2><h3>1776</h3><hr>";
   for (const body of [prose, prose.repeat(6)]) {
