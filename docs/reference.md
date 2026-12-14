@@ -1,5 +1,24 @@
 # page-markdown API reference
 
+## Custom conversion rules
+
+`createTurndown()` gives you an independent converter with the package's
+Markdown rules. Keep the instance and call its `turndown` method for each
+fragment that needs your rules. The defaults in `pageToMarkdown` and
+`htmlToMarkdown` stay unchanged.
+
+```js
+import { createTurndown } from "page-markdown";
+
+const converter = createTurndown();
+converter.addRule("highlight", {
+  filter: "mark",
+  replacement: text => "==" + text + "=="
+});
+console.log(converter.turndown("<p>Read <mark>this</mark></p>"));
+// Read ==this==
+```
+
 ## Options
 
 | Option | Default | Meaning |

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Link removal now handles escaped parentheses and quoted titles, and preserves literal Markdown inside multi-backtick code spans.
+- Each `createTurndown()` call now returns an independent converter. Keep that instance to reuse custom rules. Other conversions use the default rules.
+
 ## 0.3.3 - 2026-12-12
 
 - With `removeHiddenText` enabled, lone U+FE0E and U+FE0F selectors after ordinary letters are now removed and counted. Presentation selectors after pictographs and in keycaps are kept.

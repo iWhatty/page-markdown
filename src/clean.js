@@ -83,14 +83,44 @@ export function cleanMarkdown(markdown) {
 
 // Link text may hold escaped brackets and whole images: [![alt](img)](href)
 // keeps the image, not "![alt" pointing at href.
-const LINK_TARGET = String.raw`\((?:[^()\s]|\([^()]*\))+(?:\s+"[^"]*")?\)`;
-const INLINE_LINK = new RegExp(String.raw`(!?)\[((?:\\.|!\[[^\]]*\]${LINK_TARGET}|[^\[\]\\])*)\]${LINK_TARGET}`);
-// Replaces matches of `pattern`, leaving inline code spans as they are.
-const replaceOutsideCode = (md, pattern, replace) => md.replace(
-  new RegExp(`\`+[^\`\\n]*\`+|${pattern.source}`, "g"),
-  (all, ...groups) => (all[0] === "`" ? all : replace(all, ...groups)),
-);
-const stripInlineLinks = (md) => replaceOutsideCode(md, INLINE_LINK, (all, bang, text) => (bang ? all : text));
+const LINK_TARGET = String.raw`\((?:\\.|[^()\\\s]|\((?:\\.|[^()\\])*\))+(?:\s+"(?:\\.|[^"\\])*")?\)`;
+const INLINE_LINK = new RegExp(String.raw`(!?)\[((?:\\.|!\[[^\]]*\]${LINK_TARGET}|[^\[\]\\])*)\]${LINK_TARGET}`, "g");
+// Code spans can contain shorter backtick runs, links and emphasis. Pair
+// equal-length runs once before removing markup, even inside link labels.
+function preserveCode(md, transform) {
+  if (!md.includes("`")) return transform(md);
+  const runs = [...md.matchAll(/`+/g)];
+  const next = new Map();
+  const close = new Map();
+  for (let i = runs.length - 1; i >= 0; i--) {
+    const length = runs[i][0].length;
+    if (next.has(length)) close.set(i, next.get(length));
+    next.set(length, i);
+  }
+  let marker = "\uE000";
+  while (md.includes(marker)) marker += marker;
+  const spans = [];
+  const parts = [];
+  let start = 0;
+  for (let i = 0; i < runs.length; i++) {
+    if (!close.has(i)) continue;
+    const from = runs[i].index;
+    let slash = from;
+    while (slash > 0 && md[slash - 1] === "\\") slash--;
+    if ((from - slash) % 2) continue;
+    i = close.get(i);
+    const end = runs[i].index + runs[i][0].length;
+    parts.push(md.slice(start, from), marker + spans.length + marker);
+    spans.push(md.slice(from, end));
+    start = end;
+  }
+  if (!spans.length) return transform(md);
+  parts.push(md.slice(start));
+  return transform(parts.join("")).replace(new RegExp(marker + "([0-9]+)" + marker, "g"),
+    (_, index) => spans[index]);
+}
+
+const stripInlineLinks = (md) => md.replace(INLINE_LINK, (all, bang, text) => (bang ? all : text));
 const dropReferenceDefs = (md) => md.replace(/^\s{0,3}\[[^\]]+]:\s+\S+.*$/gm, "");
 const stripStructure = (md) => md
   .replace(/^\s{0,3}#{1,6}\s+/gm, "")
@@ -98,12 +128,10 @@ const stripStructure = (md) => md
   .replace(/^\s*\d+\.\s+/gm, "")
   .replace(/^\s{0,3}>\s?/gm, "")
   .replace(/^\s*([-_*])\s*(?:\1\s*){2,}$/gm, "");
-const stripEmphasis = (md) => replaceOutsideCode(
-  replaceOutsideCode(md, /(\*\*|__)(.+?)\1/, (all, mark, text) => text),
-  /(?<![\w*])([*_])(?!\s)(.+?)(?<!\s)\1(?![\w*])/,
-  (all, mark, text) => text,
-);
-const stripImages = (md) => replaceOutsideCode(md, INLINE_LINK, (all, bang, text) => text);
+const stripEmphasis = (md) => md
+  .replace(/(\*\*|__)(.+?)\1/g, "$2")
+  .replace(/(?<![\w*])([*_])(?!\s)(.+?)(?<!\s)\1(?![\w*])/g, "$2");
+const stripImages = (md) => md.replace(INLINE_LINK, (_, bang, text) => text);
 
 /**
  * Output modes. "no_links" keeps link text. "text_only" also drops headings,
@@ -112,10 +140,11 @@ const stripImages = (md) => replaceOutsideCode(md, INLINE_LINK, (all, bang, text
  * @param {import("./types.js").OutputMode} [mode]
  */
 export function applyMode(markdown, mode = "full") {
-  if (mode === "no_links") return mapOutsideFences(markdown, stripInlineLinks);
+  if (mode === "no_links") return mapOutsideFences(markdown, prose => preserveCode(prose, stripInlineLinks));
   if (mode === "text_only") {
     // Blank-line collapsing stays inside the prose transform: code keeps its own.
-    return mapOutsideFences(markdown, (prose) => stripEmphasis(stripStructure(stripImages(dropReferenceDefs(stripInlineLinks(prose)))))
+    return mapOutsideFences(markdown, (prose) => preserveCode(prose, text =>
+      stripEmphasis(stripStructure(stripImages(dropReferenceDefs(stripInlineLinks(text))))))
       .replace(/\n{3,}/g, "\n\n"))
       .trim();
   }

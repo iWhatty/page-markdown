@@ -250,29 +250,28 @@ export function extractContent(doc, options = {}) {
   };
 
   if (!result?.html) return tooLittle(failure || "extractor_found_nothing");
-  if (textLength(result.html) < minChars) return tooLittle("extracted_text_below_minimum", result.title);
+  const kept = textLength(result.html);
+  if (kept < minChars) return tooLittle("extracted_text_below_minimum", result.title);
   if (result.method === "readability") {
     const share = options.minExtractShare ?? DEFAULT_MIN_EXTRACT_SHARE;
-    const kept = textLength(result.html);
-    const isSmall = (html) => {
-      const available = textLength(html);
-      return kept < available * share && available - kept >= MIN_MISSED_CHARS;
-    };
     const keptText = withoutSpaces(htmlText(result.html));
-    // Section loss counts only where it takes more of the page than a related-links block.
-    const misses = (el) => {
-      const available = el[DOM_INNER_HTML] || "";
-      return isSmall(available) || (kept < textLength(available) * share * SECTION_SHARE_FACTOR && lostMostSections(el, keptText));
+    // Serialize and measure each candidate once, including long forum threads.
+    const missing = (el, available) => {
+      if (kept < available * share && available - kept >= MIN_MISSED_CHARS) {
+        return "extracted_small_share_of_page";
+      }
+      return kept < available * share * SECTION_SHARE_FACTOR && lostMostSections(el, keptText)
+        ? "extracted_few_sections_of_page" : "";
     };
     const root = mainContentRoot(doc);
     if (options.trial) options.trial.select(root);
     const html = root[DOM_INNER_HTML] || "";
-    const reason = keptSiteMenu(doc, keptText) && textLength(html) >= minChars ? "extracted_site_menu"
-      : isSmall(html) ? "extracted_small_share_of_page"
-      : misses(root) ? "extracted_few_sections_of_page" : "";
+    const available = textLength(html);
+    const reason = keptSiteMenu(doc, keptText) && available >= minChars
+      ? "extracted_site_menu" : missing(root, available);
     if (reason) {
       const article = reason === "extracted_site_menu" ? null : articleWithoutComments(root, result.html);
-      if (article && !misses(article)) {
+      if (article && !missing(article, textLength(article[DOM_INNER_HTML] || ""))) {
         if (options.trial) options.trial.restoreSelection();
         return { ...result, commentsOmitted: true };
       }

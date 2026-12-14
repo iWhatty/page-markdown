@@ -344,18 +344,16 @@ function tableRules(turndown) {
 let shared = null;
 
 /**
- * A configured Turndown instance (cached).
+ * A fresh converter. Rules and plugins added here stay local to this instance.
  * @returns {import("./types.js").TurndownInstance}
  */
 export function createTurndown() {
-  if (shared) return shared;
   const turndown = new TurndownService({ ...TURNDOWN_OPTIONS });
   gfmInlineRules(turndown);
   tableRules(turndown);
   // Elements that never carry readable text. (Buttons stay: accordions put
   // headings in them.)
   turndown.remove(["script", "style", "noscript", "template", "iframe", "svg", "canvas"]);
-  shared = turndown;
   return turndown;
 }
 
@@ -364,5 +362,7 @@ export function createTurndown() {
  * @returns {string}
  */
 export function htmlToMarkdown(html) {
-  return createTurndown().turndown(String(html || ""));
+  // Keep the cached default private so custom rules cannot affect other captures.
+  shared ??= createTurndown();
+  return shared.turndown(String(html || ""));
 }

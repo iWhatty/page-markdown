@@ -90,15 +90,10 @@ for options, result fields, extraction limits and the optional
 
 ## Browser size
 
-The main entry measures **87.8 KB minified, 32.5 KB gzip**. Trial diagnostics
-use a separate entry. Run `npm run size` to check the build (ceiling 88 KB minified).
-
-<details>
-<summary>Earlier measurements</summary>
-
-Browser bundle: about 86.0 KB minified, 31.2 KB gzip for the 0.3.0 baseline.
-
-</details>
+The browser build includes Mozilla Readability, Turndown and text-sanctifier.
+The main entry measures **88.2 KB minified, 32.7 KB gzip** in the current
+source tree. Trial diagnostics use a separate entry. Run `npm run size` in
+the repository for both totals and each dependency's contribution.
 
 ## License
 
