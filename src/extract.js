@@ -30,6 +30,18 @@ export function isHiddenElement(el) {
   return el[DOM_HAS_ATTRIBUTE]("hidden") || HIDDEN_STYLE.test(el[DOM_GET_ATTRIBUTE]("style") || "");
 }
 
+// Some guides are an index of steps. Keep only the descriptive list, not
+// surrounding menus, pagers, breadcrumbs or same-page tables of contents.
+function guidanceList(nav) {
+  if (!nav.matches("nav, [role='navigation']") || !nav[DOM_QUERY_SELECTOR]("h2, h3")) return;
+  const list = Array.from(nav.children).find(child => child.localName === "dl");
+  if (!list || isHiddenElement(nav) || nav[DOM_GET_ATTRIBUTE]("aria-hidden") === "true") return;
+  const rows = Array.from(list.children);
+  if (rows.length >= 4 && rows.length % 2 === 0 && rows.every((row, i) => i % 2
+    ? row.localName === "dd" && row[DOM_TEXT_CONTENT].trim().length >= 20
+    : row.localName === "dt" && row[DOM_QUERY_SELECTOR]("a[href]:not([href^='#']):not([href=''])"))) return list;
+}
+
 function textLength(html = "") {
   return String(html).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().length;
 }
@@ -50,7 +62,11 @@ export function isCollapsedAnswer(el) {
 function mainContentRoot(doc) {
   const main = doc[DOM_QUERY_SELECTOR](MAIN);
   const root = (main || doc.body || doc[DOM_DOCUMENT_ELEMENT]).cloneNode(true);
-  for (const el of Array.from(root[DOM_QUERY_SELECTOR_ALL](`${PAGE_CHROME}, aside, template, [role='complementary']${main ? "" : ", header"}`))) el.remove();
+  for (const el of Array.from(root[DOM_QUERY_SELECTOR_ALL](`${PAGE_CHROME}, aside, template, [role='complementary']${main ? "" : ", header"}`))) {
+    const guide = main && guidanceList(el);
+    if (guide) el.replaceWith(guide);
+    else el.remove();
+  }
   for (const el of Array.from(root[DOM_QUERY_SELECTOR_ALL]("[hidden], [style]"))) {
     if (isHiddenElement(el) && !el[DOM_QUERY_SELECTOR]("pre") && !isCollapsedAnswer(el)) el.remove();
   }

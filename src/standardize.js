@@ -178,7 +178,11 @@ function codeText(root, trial, ranges) {
 
 /** <pre> without <code> (and code without a language) gets a language-tagged <code>. */
 function standardizeCode(doc, stats, trial) {
-  for (const pre of Array.from(doc[DOM_QUERY_SELECTOR_ALL]("pre"))) {
+  for (const pre of Array.from(doc[DOM_QUERY_SELECTOR_ALL]("pre, div.code-block[data-lang], div.code-block[data-language]"))) {
+    // Some playgrounds ship plain source before their editor starts. Only
+    // promote text-only examples, never a card containing controls or prose.
+    const playground = pre.localName === "div";
+    if (playground && (pre[DOM_FIRST_ELEMENT_CHILD] || pre.closest("pre") || !/^[\w+#.-]+$/.test(languageFrom(pre, 0)))) continue;
     for (const button of Array.from(pre[DOM_QUERY_SELECTOR_ALL]("button"))) button.remove();
     const inner = pre[DOM_QUERY_SELECTOR]("code");
     const lang = languageFrom(inner || pre, inner ? 4 : 3);
@@ -193,7 +197,11 @@ function standardizeCode(doc, stats, trial) {
     code[DOM_TEXT_CONTENT] = text;
     if (ranges) trial.codeEnd(code.firstChild, ranges, text);
     while (pre.firstChild) pre.removeChild(pre.firstChild);
-    pre.appendChild(code);
+    if (playground) {
+      const block = doc[DOM_CREATE_ELEMENT]("pre");
+      block.appendChild(code);
+      pre.appendChild(block);
+    } else pre.appendChild(code);
     if (lang && !/(?:^|\s)language-/.test(code[DOM_GET_ATTRIBUTE]("class") || "")) {
       code[DOM_SET_ATTRIBUTE]("class", `${code[DOM_GET_ATTRIBUTE]("class") || ""} language-${lang}`.trim());
     }

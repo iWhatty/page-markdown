@@ -6,9 +6,10 @@ import { standardizeDocument } from "./standardize.js";
 import { extractForCapture } from "./extract.js";
 import { htmlToMarkdown } from "./convert.js";
 import { cleanMarkdown, applyMode, mapOutsideFences } from "./clean.js";
-import { collectMetadata } from "./metadata.js";
-import { recoverLeadParagraph, chooseHeadline } from "./refine.js";
+import { collectMetadata, visibleAttribution } from "./metadata.js";
+import { recoverLeadParagraph, chooseHeadline, htmlText } from "./refine.js";
 import { collectPageFacts, pageFactsMarkdown, escapeMarkdown } from "./facts.js";
+import { recoverProduct } from "./product.js";
 import { removeHiddenText, hiddenTextOmissions } from "./hidden.js";
 
 export const VERSION = "0.3.3";
@@ -43,6 +44,17 @@ function hasTopHeading(markdown) {
     return prose;
   });
   return found;
+}
+
+function missingCredit(credit, html) {
+  if (!credit) return "";
+  const body = htmlText(html).replace(/\s+/g, " ").toLowerCase();
+  const missing = text => text && !body.includes(text.toLowerCase());
+  const subtitle = missing(credit.subtitle) ? `_${escapeMarkdown(credit.subtitle)}_\n\n` : "";
+  const author = missing(credit.author) ? `By ${escapeMarkdown(credit.author)}` : "";
+  const date = missing(credit.date) ? escapeMarkdown(credit.date) : "";
+  const line = author && date ? `${author} (${date})` : author || date;
+  return subtitle + (line ? `${line}\n\n` : "");
 }
 
 /**
@@ -143,13 +155,23 @@ export function runPipeline(input, options = {}, trial = null) {
     ({ html: extractedHtml, recovered: leadRecovered } = recoverLeadParagraph(extractedHtml, inert, pageMetadata.description));
   }
   const headline = chooseHeadline(inert, { ...pageMetadata, extractedTitle: extraction.title });
+  if (extraction.method === "readability" && typeof options.extract !== "function") {
+    extractedHtml = recoverProduct(inert, extractedHtml, url);
+  }
 
   const main = toMarkdown(extractedHtml, mode);
+  const readable = ["readability", "main_content"].includes(extraction.method);
+  const credit = readable && input === doc && headline && typeof options.extract !== "function"
+    ? visibleAttribution(inert, headline) : undefined;
+  if (credit) {
+    pageMetadata.author ||= credit.author;
+    pageMetadata.published ||= credit.published;
+  }
   // Readability lifts the article's H1 out as its title; put a clean heading
   // back so the capture stands alone, unless the body still has a top-level one.
-  if (options.includeTitle !== false && ["readability", "main_content"].includes(extraction.method) && mode !== "text_only") {
+  if (options.includeTitle !== false && readable && mode !== "text_only") {
     if (headline && !hasTopHeading(main.markdown)) {
-      main.markdown = `# ${headline}\n\n${main.markdown}`;
+      main.markdown = `# ${headline}\n\n${missingCredit(credit, extractedHtml)}${main.markdown}`;
       if (trial) trial.titleAdded = true;
     }
   }
@@ -195,7 +217,7 @@ export function runPipeline(input, options = {}, trial = null) {
       ...pageMetadata,
       ...(headline ? { headline } : {}),
       ...(extraction.title ? { extractedTitle: extraction.title } : {}),
-      ...(extraction.byline ? { byline: extraction.byline } : {}),
+      ...(credit || extraction.byline ? { byline: credit?.author || extraction.byline } : {}),
     },
     extraction: {
       method: extraction.method,

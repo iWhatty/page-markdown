@@ -33,7 +33,7 @@ export {};
  * @typedef {object} ExtractedMetadata
  * @property {string} [headline] the heading chosen for the capture
  * @property {string} [extractedTitle] the title the extractor reported
- * @property {string} [byline] the byline the extractor reported
+ * @property {string} [byline] the visible title-block byline or the extractor's byline
  */
 
 /** @typedef {CollectedMetadata & ExtractedMetadata} PageMarkdownMetadata */

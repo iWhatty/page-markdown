@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Readable capture can recover product options, prices and availability, article credits and linked steps in guides.
+- Preserve indentation in more code examples, numeric superscripts and subscripts, stacked fractions and standalone TeX expressions.
+
 - Linked discussions can retain nested replies when parent links are explicit. Large tables can recover missing records even when part of the grid survived.
 
 - Readable captures can recover a discussion when the opening post alone would omit a linked thread. Ordinary articles can still omit their comments.

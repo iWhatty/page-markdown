@@ -1,9 +1,54 @@
 import { DOM_GET_ATTRIBUTE, DOM_QUERY_SELECTOR, DOM_QUERY_SELECTOR_ALL, DOM_TEXT_CONTENT, DOM_DOCUMENT_ELEMENT } from "./dom.js";
+import { isHiddenElement } from "./extract.js";
 // Page metadata from the original document (read-only): meta tags, JSON-LD,
 // canonical link and language. The sanitized clone has no <meta> or scripts.
 
 function clean(value, limit = 500) {
   return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, limit);
+}
+
+function hidden(el) {
+  return isHiddenElement(el) || el[DOM_GET_ATTRIBUTE]("aria-hidden") === "true";
+}
+
+function visibleLabel(el, limit = 120) {
+  if (!el) return "";
+  for (let current = el; current; current = current.parentElement) if (hidden(current)) return "";
+  if (Array.from(el[DOM_QUERY_SELECTOR_ALL]("[hidden], [style], [aria-hidden]")).some(hidden)) return "";
+  const label = clean(el[DOM_TEXT_CONTENT], limit + 1);
+  return label.length <= limit ? label : "";
+}
+
+// Read only the sanitized title block. Never promote a sidebar profile,
+// comment author or arbitrary timestamp into an article credit.
+export function visibleAttribution(doc, headline) {
+  const titles = Array.from(doc[DOM_QUERY_SELECTOR_ALL]("h1")).filter(el => clean(el[DOM_TEXT_CONTENT]) === headline);
+  if (titles.length !== 1 || !visibleLabel(titles[0], 500)) return;
+  const title = titles[0];
+  const header = title.closest("article header");
+  if (header) {
+    const authors = header[DOM_QUERY_SELECTOR_ALL](".author, [rel~='author'], [itemprop='author']");
+    const times = header[DOM_QUERY_SELECTOR_ALL]("time.published[datetime], time[itemprop='datePublished'][datetime]");
+    const author = authors.length === 1 ? visibleLabel(authors[0]).replace(/^by\s+/i, "") : "";
+    const date = times.length === 1 ? visibleLabel(times[0], 60) : "";
+    const published = date ? times[0][DOM_GET_ATTRIBUTE]("datetime") : "";
+    if (author) return { author, date, published, subtitle: "" };
+    return;
+  }
+
+  // Printed title pages commonly have an optional subtitle, then a
+  // "by <name>" heading and a year. Require the sequence as a whole.
+  let line = title.nextElementSibling;
+  if (!line?.matches("h2,h3")) return;
+  let subtitle = "";
+  if (!/^by\s/i.test(visibleLabel(line))) {
+    subtitle = visibleLabel(line, 300);
+    line = line.nextElementSibling;
+  }
+  if (!line?.matches("h2,h3") || !line.nextElementSibling?.matches("h2,h3")) return;
+  const author = visibleLabel(line).match(/^by\s+(.+)$/i)?.[1];
+  const date = visibleLabel(line.nextElementSibling);
+  if (author && /^\d{4}$/.test(date)) return { author, date, published: date, subtitle };
 }
 
 function meta(doc, selectors) {

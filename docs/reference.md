@@ -80,7 +80,8 @@ The stages are also exported for advanced use: `sanitizeToInertDocument`,
 | `metadata.documentTitle`, `title` | `string` | The `<title>`; og:title or twitter:title, else the JSON-LD headline, else the `<title>` |
 | `metadata.description`, `author`, `published`, `modified`, `siteName`, `lang` | `string` | From meta tags and JSON-LD, `""` when the page doesn't state them. `siteName` falls back to the hostname |
 | `metadata.headline` | `string?` | The heading chosen for the capture |
-| `metadata.extractedTitle`, `byline` | `string?` | What the extractor reported |
+| `metadata.extractedTitle` | `string?` | Title reported by the extractor |
+| `metadata.byline` | `string?` | Recognized title-block byline, otherwise the extractor's byline |
 | `extraction.method` | `string` | `"readability"`, `"main_content"`, `"full_page"`, or the name a custom extractor gave |
 | `extraction.staticFallbackUsed` | `true?` | The capture used parsed noscript content. This describes the source even if no text survived conversion. |
 | `extraction.emptyOutput` | `true?` | Primary Markdown was blank after cleanup and before notices. A notice may still make the returned string nonempty. Absence of this flag does not guarantee complete coverage. |
@@ -221,8 +222,16 @@ Markdown and model inputs. Treat incomplete observations as unknown.
   the post itself, and its cause isn't known yet.
 - **Answers hidden on an ordinary article can be lost.** Collapsed FAQ answers are
   kept by the main-content fallback only; Readability removes hidden text.
-- **Bylines and dates can be missing from the Markdown.** Readability often leaves
-  them out of the article. Look in `metadata.author` and `metadata.published`.
+- **Bylines and dates can be missing from the Markdown.** When adding a missing
+  headline, readable capture can restore credits from a matching title block.
+  Check `metadata.author` and `metadata.published` for other available credits.
+- **Product details depend on the visible markup.** Readable capture can restore
+  model links and labeled offer details from a single product page. Ambiguous
+  prices, dynamic selections and related offers can be omitted. Verify the
+  selected configuration and stock on the original page.
+- **Math support is selective.** Simple numeric superscripts and subscripts use
+  Unicode. Recognized stacked fractions use parentheses and a slash. Isolated
+  TeX can use display delimiters, which require a math-aware Markdown viewer.
 - **Some legacy markup loses paragraph breaks.** Readability can drop runs of
   `<br>` between inline elements in old HTML. The text survives; a paragraph
   break may not.

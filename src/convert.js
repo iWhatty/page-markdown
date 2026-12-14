@@ -30,7 +30,58 @@ function paragraphAfter(img) {
   return next?.nodeName === "P" ? next : null;
 }
 
+// Preserve numeric scripts in plain Markdown too. Linked citations and
+// complex content keep the normal inline conversion.
+const numericScript = Object.freeze({
+  filter(node) {
+    return (node.nodeName === "SUP" || node.nodeName === "SUB")
+      && !node.firstElementChild && /^[\d+−-]+$/.test(node[DOM_TEXT_CONTENT].trim());
+  },
+  replacement(content, node) {
+    const digits = node.nodeName === "SUP" ? "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻" : "₀₁₂₃₄₅₆₇₈₉₊₋₋";
+    return node[DOM_TEXT_CONTENT].trim().replace(/[\d+−-]/g, ch => digits["0123456789+−-".indexOf(ch)]);
+  },
+});
+
+// CSS can stack an underlined numerator over an italic denominator.
+// Require both the fraction marker and the exact pair, keeping child rules.
+const stackedFraction = Object.freeze({
+  filter(node) {
+    if (node.nodeName !== "U" && node.nodeName !== "EM" && node.nodeName !== "P") return false;
+    // Readability sometimes inserts a paragraph around the denominator.
+    const parent = node.nodeName === "EM" && node.parentNode.nodeName === "P" ? node.parentNode.parentNode : node.parentNode;
+    if (!(parent?.nodeName === "SPAN" || parent?.nodeName === "DIV")
+      || !/(?:^|\s)(?:f|frac|fraction)(?:\s|$)/i.test(parent.className)
+      || parent.childNodes.length !== 2 || parent.firstChild.nodeName !== "U") return false;
+    const last = parent.lastChild;
+    const denominator = last.nodeName === "P" && last.childNodes.length === 1 ? last.firstChild : last;
+    return denominator.nodeName === "EM" && Boolean(parent.firstChild[DOM_TEXT_CONTENT].trim() && denominator[DOM_TEXT_CONTENT].trim());
+  },
+  replacement(content, node) {
+    if (node.nodeName === "P") return content;
+    return "(" + content.trim() + ")" + (node.nodeName === "U" ? " / " : "");
+  },
+});
+
+// Only promote an isolated TeX expression. Leave mixed text, markup and
+// possible Markdown/HTML delimiters on the ordinary escaped path.
+const displayMath = Object.freeze({
+  filter(node) {
+    if (node.nodeName !== "P" || node.firstElementChild) return false;
+    const text = node[DOM_TEXT_CONTENT].trim();
+    if (!(text.startsWith("\\(") && text.endsWith("\\)") || text.startsWith("\\[") && text.endsWith("\\]"))) return false;
+    const body = text.slice(2, -2);
+    return Boolean(body.trim()) && !/[<>$\x60\[\]]|\\[()]/.test(body);
+  },
+  replacement(content, node) {
+    return "\n\n$$\n" + node[DOM_TEXT_CONTENT].trim().slice(2, -2).trim() + "\n$$\n\n";
+  },
+});
+
 function gfmInlineRules(turndown) {
+  turndown.addRule("pmNumericScript", numericScript);
+  turndown.addRule("pmStackedFraction", stackedFraction);
+  turndown.addRule("pmDisplayMath", displayMath);
   // Link text is one line: a link around blocks would otherwise split across lines.
   turndown.addRule("pmInlineLink", {
     filter: (node) => (node.nodeName === "A" && Boolean(node[DOM_GET_ATTRIBUTE]("href")))
