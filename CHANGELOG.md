@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Linked discussions can retain nested replies when parent links are explicit. Large tables can recover missing records even when part of the grid survived.
+
 - Readable captures can recover a discussion when the opening post alone would omit a linked thread. Ordinary articles can still omit their comments.
 - Recover large data tables when article extraction drops the entire grid. Keep a full-width title above the column labels in Markdown.
 

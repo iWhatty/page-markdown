@@ -133,6 +133,9 @@ function removeSkippableBoxes(root) {
   return root;
 }
 
+// Bound the generated list depth even when every reply links to its predecessor.
+const MAX_REPLY_LEVELS = 16;
+
 // Some discussion boards lay out the opening post and replies as sibling
 // tables. Readability may pick just the opening. Require a dominant set of
 // individually addressable replies with links to peers outside the prose.
@@ -149,27 +152,60 @@ function linkedDiscussion(root, kept, keptText, share) {
   if (topic?.localName !== "table" || topic[DOM_QUERY_SELECTOR]("th") || table[DOM_QUERY_SELECTOR]("th")) return null;
   // Don't replace a separate article just because there are tables below it.
   const middle = keptText.length >> 1;
-  if (!keptText || !withoutSpaces(topic[DOM_TEXT_CONTENT]).includes(keptText.slice(middle, middle + 60))) return null;
+  const sample = keptText.slice(middle, middle + 60);
+  if (!sample) return null;
   const ids = new Set(rows.map(row => row.id));
-  if (ids.size !== rows.length) return null;
+  if (ids.has("") || ids.size !== rows.length) return null;
   const chars = replies.reduce((sum, reply) => sum + reply[DOM_TEXT_CONTENT].trim().length, 0);
-  if (chars - kept < MIN_MISSED_CHARS || kept >= chars * share) return null;
-  const linked = rows.filter((row, i) => Array.from(row[DOM_QUERY_SELECTOR_ALL]("a[href^='#']")).some(link => {
-    const id = link[DOM_GET_ATTRIBUTE]("href").slice(1);
-    return id !== row.id && ids.has(id) && !replies[i].contains(link);
-  }));
-  if (linked.length * 2 < rows.length) return null;
+  const openingOnly = chars - kept >= MIN_MISSED_CHARS && kept < chars * share &&
+    withoutSpaces(topic[DOM_TEXT_CONTENT]).includes(sample);
+  // Readability sometimes selects the layout grid itself, dropping bylines
+  // and links. Only rebuild it when the retained text belongs to the replies.
+  if (!openingOnly && (chars < MIN_MISSED_CHARS || !withoutSpaces(table[DOM_TEXT_CONTENT]).includes(sample))) return null;
+  let linked = 0;
+  const parents = rows.map((row, i) => {
+    const controls = Array.from(row[DOM_QUERY_SELECTOR_ALL]("a[href^='#']"))
+      .filter(a => !replies[i].contains(a));
+    if (controls.some(a => {
+      const id = a[DOM_GET_ATTRIBUTE]("href").slice(1);
+      return id !== row.id && ids.has(id);
+    })) linked++;
+    const parent = controls.filter(a => /^parent$/i.test((a[DOM_GET_ATTRIBUTE]("aria-label") || a[DOM_TEXT_CONTENT]).trim()));
+    return parent.length === 1 ? parent[0][DOM_GET_ATTRIBUTE]("href").slice(1) : "";
+  });
+  if (linked * 2 < rows.length) return null;
+  // Never infer a parent from spacing, navigation order or a link in prose.
+  // A valid parent must precede the reply and still be an open ancestor.
+  const stack = [];
+  const depths = parents.map((id, i) => {
+    const depth = stack.indexOf(id) + 1;
+    stack.length = depth < MAX_REPLY_LEVELS ? depth : 0;
+    stack.push(rows[i].id);
+    return stack.length - 1;
+  });
+  const nested = depths.some(Boolean);
+  if (!openingOnly && !nested) return null;
 
   // Move existing nodes on the sanitized copy to keep source attribution.
   // Preserve the byline link but leave layout spacers and reply controls out.
   const thread = root.ownerDocument.createElement("div");
   thread.appendChild(topic);
-  for (const reply of replies) {
+  const lists = nested ? [thread.appendChild(root.ownerDocument.createElement("ul"))] : [];
+  for (const [i, reply] of replies.entries()) {
+    let target = thread;
+    if (nested) {
+      const depth = depths[i];
+      if (depth === lists.length) {
+        lists.push(lists[depth - 1].lastElementChild.appendChild(root.ownerDocument.createElement("ul")));
+      }
+      lists.length = depth + 1;
+      target = lists[depth].appendChild(root.ownerDocument.createElement("li"));
+    }
     const byline = reply.closest("td")?.[DOM_QUERY_SELECTOR]("a[href]:not([href^='#'])");
-    if (byline && !reply.contains(byline) && byline[DOM_TEXT_CONTENT].trim()) thread.appendChild(byline);
-    thread.appendChild(reply);
+    if (byline && !reply.contains(byline) && byline[DOM_TEXT_CONTENT].trim()) target.appendChild(byline);
+    target.appendChild(reply);
   }
-  return thread;
+  return { thread, fallbackReason: openingOnly ? "extracted_small_share_of_page" : "extracted_partial_discussion" };
 }
 
 // An article above its comments, where Readability kept the article: what's left
@@ -207,20 +243,31 @@ function lostMostSections(root, kept) {
   return headings.length >= MIN_SECTIONS && headings.filter((heading) => !kept.includes(heading)).length * 2 > headings.length;
 }
 
-// An introduction and notes can clear the article-length threshold even
-// when the entire reference grid between them disappeared. Only recover
-// substantial, labelled data grids. Ignore nested and presentational tables.
-function lostDataTable(root, available, html) {
-  if (/<table[\s>]/i.test(html)) return false;
+// One retained grid can mask the loss of another, or of most of its own rows.
+// Sample across the grid so even a very long table needs only a bounded
+// number of searches. Reuse the normalized article text, without parsing HTML.
+function lostDataTable(root, available, html, keptText) {
+  const keptTable = /<table[\s>]/i.test(html);
   for (const table of root[DOM_QUERY_SELECTOR_ALL]("table")) {
     if (table.matches("[role='presentation'], [role='none'], [aria-hidden='true']")
       || table[DOM_QUERY_SELECTOR]("table") || table.parentElement?.closest("table")
       || !table[DOM_QUERY_SELECTOR]("tr > th + th")
       || withoutSpaces(table[DOM_TEXT_CONTENT] || "").length < Math.max(MIN_MISSED_CHARS, available / 4)) continue;
-    let records = 0;
+    const records = [];
     for (const row of table[DOM_QUERY_SELECTOR_ALL]("tr")) {
-      if (row.children.length > 1 && row[DOM_QUERY_SELECTOR]("td") && ++records >= 3) return true;
+      if (row.children.length < 2 || !row[DOM_QUERY_SELECTOR]("td")) continue;
+      records.push(row);
+      if (!keptTable && records.length >= 3) return true;
     }
+    if (records.length < 3) continue;
+    const samples = Math.min(records.length, 9);
+    let missing = 0;
+    for (let i = 0; i < samples; i++) {
+      const row = records[Math.floor(i * (records.length - 1) / (samples - 1))];
+      const text = withoutSpaces(row[DOM_TEXT_CONTENT] || "");
+      if (text && !keptText.includes(text)) missing++;
+    }
+    if (missing >= 3 && missing * 2 >= samples) return true;
   }
   return false;
 }
@@ -385,17 +432,18 @@ function extract(doc, options, includeErrorDetail) {
       }
       if (kept < available * share * SECTION_SHARE_FACTOR) {
         if (lostMostSections(el, keptText)) return "extracted_few_sections_of_page";
-        if (available - kept >= MIN_MISSED_CHARS && lostDataTable(el, available, result.html)) {
+        if (available - kept >= MIN_MISSED_CHARS && lostDataTable(el, available, result.html, keptText)) {
           return "extracted_missing_data_table";
         }
       }
       return "";
     };
     const root = mainContentRoot(doc);
-    const thread = typeof mode === "function" ? null : linkedDiscussion(root, kept, keptText, share);
-    if (thread) {
+    const discussion = typeof mode === "function" ? null : linkedDiscussion(root, kept, keptText, share);
+    if (discussion) {
+      const { thread, fallbackReason } = discussion;
       if (options.trial) options.trial.select(thread);
-      return { ...result, html: thread[DOM_INNER_HTML], method: "main_content", fallbackReason: "extracted_small_share_of_page" };
+      return { ...result, html: thread[DOM_INNER_HTML], method: "main_content", fallbackReason };
     }
     // Trial selection removes source markers before measuring or returning HTML.
     if (options.trial) options.trial.select(root);

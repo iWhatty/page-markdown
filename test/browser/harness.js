@@ -130,6 +130,53 @@
     stage.textContent = "";
   });
 
+  check("live scoped capture respects CSS and reports computed coverage", () => {
+    stage.innerHTML = '<style>.fixture-hidden{display:none}</style><aside>Outside scope</aside>' +
+      '<main><p>Published answer</p><p class="fixture-hidden">Inactive panel</p></main>';
+    const before = stage.innerHTML;
+    const result = pageToMarkdown(stage.querySelector("main"), { url, extract: "full", detectConcealedText: true });
+    ok(result.concealmentCheck === "computed", result.concealmentCheck);
+    ok(result.markdown.includes("Published answer"), "missing answer");
+    ok(!/Inactive panel|Outside scope/.test(result.markdown), "unwanted content");
+    ok(stage.innerHTML === before, "source mutated");
+    stage.textContent = "";
+  });
+
+  check("live documents never use the static fallback, including empty shells", () => {
+    const frame = document.createElement("iframe");
+    stage.appendChild(frame);
+    try {
+      const doc = frame.contentDocument;
+      const alternate = doc.createElement("noscript");
+      alternate.appendChild(doc.createElement("p")).textContent = "Alternate answer";
+      doc.body.appendChild(alternate);
+      const options = { url, staticFallback: true, extract: "full" };
+      const empty = pageToMarkdown(doc, options);
+      ok(empty.extraction.emptyOutput && !empty.extraction.staticFallbackUsed, "live shell used alternate");
+      doc.body.appendChild(doc.createElement("p")).textContent = "Live answer";
+      ok(pageToMarkdown(doc, options).markdown === "Live answer", "duplicate or missing text");
+    } finally { frame.remove(); }
+  });
+
+  check("a scoped iframe is unavailable and conversion does not fetch resources", () => {
+    stage.innerHTML = "<iframe></iframe>";
+    const originalFetch = window.fetch;
+    const originalSend = XMLHttpRequest.prototype.send;
+    let requests = 0;
+    try {
+      window.fetch = XMLHttpRequest.prototype.send = () => { requests++; throw Error("unexpected request"); };
+      const empty = pageToMarkdown(stage, { url, extract: "full" });
+      ok(empty.extraction.emptyOutput === true, "inaccessible frame not marked empty");
+      stage.innerHTML = '<p><a href="/reference">Read more</a></p>';
+      ok(pageToMarkdown(stage, { url, extract: "full" }).markdown.includes("Read more"), "link missing");
+      ok(requests === 0, "capture attempted a network call");
+    } finally {
+      window.fetch = originalFetch;
+      XMLHttpRequest.prototype.send = originalSend;
+      stage.textContent = "";
+    }
+  });
+
   const passed = results.filter((r) => r.ok).length;
   document.getElementById("summary").textContent = `${passed}/${results.length} passed in ${navigator.userAgent}`;
   const list = document.getElementById("list");

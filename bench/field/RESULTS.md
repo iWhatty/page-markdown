@@ -112,3 +112,10 @@ It alternates baseline and candidate order over ten pairs per page, checks
 each whole capture against the uninstrumented baseline, and writes
 `.bench/field/paired.json`. Isolate the optimization from intentional
 changes to output. Both source directories must resolve the same dependencies.
+
+For a separate memory check, run
+`node bench/field/memory.mjs <baseline-src> <candidate-src>` in an exclusive
+window. Each input runs in four isolated Node processes in ABBA order. The
+report in `.bench/field/memory.json` separates process high-water RSS from
+heap samples after warm-up and after six conversions with explicit GC.
+The latter include runtime caches. Short runs cannot rule out long-term leaks.
