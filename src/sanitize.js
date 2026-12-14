@@ -61,10 +61,18 @@ function stripSelectors(options) {
   return selectors;
 }
 
-function isStripped(node, selectors, options) {
-  if (!isElement(node)) return false;
-  if (selectors.some((selector) => node.matches?.(selector))) return true;
-  return Boolean(options.stripAds && isAdvertisementElement(node));
+// Some static DOMs compile each matches() call. Rule out impossible matches
+// with the name and attributes already needed for copying. Delegate actual
+// matches to the DOM so namespaces, case and selector semantics are unchanged.
+const AD_CLASS = /adsbygoogle|advertisement|ad-label/i;
+const AD_ATTRIBUTE = /^(?:aria-label|data-ad-slot|data-ad-client|data-ad-unit)$/i;
+function mayMatchAd(name, attributes) {
+  if (name === "html" || name === "body") return false;
+  if (AD_ELEMENT_NAME.test(name) || name.toLowerCase() === "iframe") return true;
+  for (const attr of attributes) {
+    if (AD_ATTRIBUTE.test(attr.name) || (attr.name.toLowerCase() === "class" && AD_CLASS.test(attr.value))) return true;
+  }
+  return false;
 }
 
 /**
@@ -114,17 +122,23 @@ export function sanitizeToInertDocument(root, options = {}, trial = null) {
   const inert = createInertDocument(sourceDoc);
   const concealment = createConcealmentWalk(sourceDoc, opts.detectConcealedText, trial);
 
-  function shallow(node) {
+  function shallow(node, filter = false) {
     if (!isElement(node)) {
       const copy = inert.importNode(node, false);
       if (trial) trial.associate(node, copy);
       return copy;
     }
-    const name = node.prefix ? `${node.prefix}:${node[DOM_LOCAL_NAME]}` : node[DOM_LOCAL_NAME];
+    const local = node[DOM_LOCAL_NAME];
+    const tag = local.toLowerCase();
+    if (filter && selectors.some(selector =>
+      (opts.extraStripSelectors?.length || selector === tag) && node.matches?.(selector))) return null;
+    const attributes = Array.from(node.attributes || []);
+    if (filter && opts.stripAds && mayMatchAd(local, attributes) && isAdvertisementElement(node)) return null;
+    const name = node.prefix ? `${node.prefix}:${local}` : local;
     const copy = node.namespaceURI
       ? inert.createElementNS(node.namespaceURI, name)
       : inert[DOM_CREATE_ELEMENT](name);
-    for (const attr of Array.from(node.attributes || [])) {
+    for (const attr of attributes) {
       if (attr.name.toLowerCase() === CONCEALED_MARK) continue;
       if (trial && attr.name.toLowerCase() === trial.sourceMark) continue;
       // HTML allows colon-bearing names without a namespace (framework
@@ -157,8 +171,8 @@ export function sanitizeToInertDocument(root, options = {}, trial = null) {
       overLimit = true;
       return null;
     }
-    if (!lightHost && isStripped(node, selectors, opts)) return inert.createDocumentFragment();
-    const copy = allocated || shallow(node);
+    const copy = allocated || shallow(node, !lightHost);
+    if (!copy) return inert.createDocumentFragment();
     work = concealment.inherit(work, node, copy);
     const host = inPage && node[DOM_SHADOW_ROOT];
     const outer = host && [nodes, chars];
@@ -227,8 +241,8 @@ export function sanitizeToInertDocument(root, options = {}, trial = null) {
     const target = copy[DOM_CONTENT] || copy;
     const pairs = [];
     for (const child of Array.from(children || [])) {
-      if (isStripped(child, selectors, opts)) continue;
-      const childCopy = shallow(child);
+      const childCopy = shallow(child, true);
+      if (!childCopy) continue;
       target[DOM_APPEND_CHILD](childCopy);
       pairs.push([child, childCopy]);
     }

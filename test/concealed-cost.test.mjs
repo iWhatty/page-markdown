@@ -136,7 +136,7 @@ const { sanitizeToInertDocument } = await import('../src/trial.js');
 const { createConcealmentWalk } = await import('../src/concealed.js');
 const { pageToMarkdown } = await import('../src/trial.js');
 
-test('trial cost OFF matches published baseline reads and explicit allocation sites across the entire pipeline', async t => {
+test('trial cost OFF saves sanitizer reads and matches all other published costs across the entire pipeline', async t => {
   const baseline = await import('../src/index.js?baseline-cost');
   const current = await import('../src/index.js?current-cost');
   for (const depth of [6, 30]) {
@@ -151,11 +151,21 @@ test('trial cost OFF matches published baseline reads and explicit allocation si
       try { convert(doc, { extract: 'full', diagnostics }); return { reads: ordinaryReads, allocations: explicitAllocations, ...explicitCollections }; }
       finally { explicitAllocations = null; explicitCollections = null; ordinaryReads = null; }
     };
-    const before = measureAllocations(baseline.pageToMarkdown, undefined);
-    assert.deepEqual(measureAllocations(current.pageToMarkdown, undefined), before, 'OFF entire-pipeline DOM read, explicit allocation and collection-write increment is zero');
-    const warmBefore = measureAllocations(baseline.pageToMarkdown, 'off');
-    assert.deepEqual(measureAllocations(current.pageToMarkdown, 'off'), warmBefore, 'OFF entire-pipeline DOM read, explicit allocation and collection-write increment is zero');
-    t.diagnostic(`OFF depth ${depth}: entire-pipeline ${JSON.stringify(before)} before/after; increment 0 (warm ${JSON.stringify(warmBefore)})`);
+    for (const diagnostics of [undefined, 'off']) {
+      const expected = measureAllocations(baseline.pageToMarkdown, diagnostics);
+      // The root is never filtered. Every other element used to incur five
+      // tag matches and an ad match (except body). The ad check read the
+      // name three times (twice for body). Filtering now shares the clone's
+      // node-type read, saving two tests per element and one per text node.
+      const filtered = 2 + containers + leaves;
+      expected.reads.matches -= 6 * filtered - 1;
+      expected.reads.localName -= 3 * filtered - 1;
+      expected.reads.nodeType -= 2 * filtered + leaves;
+      if (expected.reads.matches === 0) delete expected.reads.matches;
+      assert.deepEqual(measureAllocations(current.pageToMarkdown, diagnostics), expected,
+        'OFF pipeline reads and allocations match the reduced sanitizer cost');
+      t.diagnostic(`OFF depth ${depth}: entire-pipeline expected after sanitizer savings ${JSON.stringify(expected)}`);
+    }
   }
 });
 
