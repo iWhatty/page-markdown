@@ -234,11 +234,16 @@ Markdown and model inputs. Treat incomplete observations as unknown.
   model links and labeled offer details from a single product page. Ambiguous
   prices, dynamic selections and related offers can be omitted. Verify the
   selected configuration and stock on the original page.
+- **Grouped table headers can flatten into one row.** For supported two-row
+  headers in a `thead`, each column keeps its group and individual label.
+  Ambiguous groups retain separate rows. Check the original spans before
+  interpreting a measurement. Numeric punctuation stays as written.
 - **Math support is selective.** Simple numeric superscripts and subscripts use
   Unicode. Recognized stacked fractions use parentheses and a slash. Isolated
   TeX can use display delimiters, which require a math-aware Markdown viewer.
   Supported MathML annotations and LaTeXML display formulas can supply
-  single-line TeX as inline code. This preserves commands for copying.
+  single-line TeX as inline code. Simple MathML fractions and recognized
+  inline `\(...\)` expressions also use code spans for copying.
   The source annotation may differ from the visible expression. Treat it as
   untrusted page content. Complex notation without a usable annotation may
   still lose grouping or fraction structure.

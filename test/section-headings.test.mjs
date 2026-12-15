@@ -9,6 +9,33 @@ const heading = '<h3 id="name-age"><a href="#section-2.1" class="section-number"
   '<a href="#name-age" class="section-name"><em>Age</em> field</a></h3>';
 const prose = "<p>" + "This protocol defines how caches handle messages from a server. ".repeat(12) + "</p>";
 
+test("a numbered note remains in its section without promoting hidden or unrelated asides", () => {
+  const aside = (id, text, attr = "") => '<aside id="' + id + '" ' + attr + '><p id="' + id +
+    '.1"><strong>Note:</strong> ' + text + '<a href="#' + id + '.1">¶</a></p></aside>';
+  const input = doc('<article>' + prose.repeat(3) + '<section id="section-2.1">' + heading +
+    aside("section-2.1-2", "Retain the earlier instructions.") +
+    aside("section-2.1-3", "Hidden text", "hidden") + aside("other", "Unrelated text") +
+    prose + '</section></article>');
+  const { markdown } = pageToMarkdown(input);
+  assert.match(markdown, /Retain the earlier instructions/);
+  assert.doesNotMatch(markdown, /Hidden text|Unrelated text/);
+  assert.equal(markdown, trial(input, { diagnostics: "trial" }).markdown);
+});
+
+test("a numbered section retains a captioned field registry without keeping site headers", () => {
+  const registry = '<table><caption>Registered fields</caption>' +
+    '<thead><tr><th>Field</th><th>Status</th></tr></thead><tbody>' +
+    '<tr><td>Age</td><td>Permanent</td></tr><tr><td>Expires</td><td>Legacy</td></tr></tbody></table>';
+  const input = doc('<article>' + prose.repeat(3) + '<div id="site-header"><p>Top menu</p></div>' +
+    '<div><section id="section-2.1">' + heading + '<p>Field registry follows.</p>' +
+    '<div id="custom.header.registry">' + registry + '</div></section></div>' + prose + '</article>');
+  const { markdown } = pageToMarkdown(input);
+  assert.match(markdown, /\| Age \| Permanent \|/);
+  assert.doesNotMatch(markdown, /Top menu/);
+  assert.equal(markdown, trial(input, { diagnostics: "trial" }).markdown);
+  assert.ok(input.getElementById("custom.header.registry"));
+});
+
 test("numbered heading links keep their section number and inline title", () => {
   const input = doc('<section id="section-2.1">' + heading + '</section>' +
     '<h2 id="other">Second<a href="#other">Direct link</a></h2>');

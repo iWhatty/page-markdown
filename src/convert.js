@@ -34,12 +34,16 @@ function paragraphAfter(img) {
 // complex content keep the normal inline conversion.
 const numericScript = Object.freeze({
   filter(node) {
-    return (node.nodeName === "SUP" || node.nodeName === "SUB")
-      && !node.firstElementChild && /^[\d+−-]+$/.test(node[DOM_TEXT_CONTENT].trim());
+    if ((node.nodeName !== "SUP" && node.nodeName !== "SUB") || node.firstElementChild) return false;
+    const value = node[DOM_TEXT_CONTENT].trim();
+    // Some typeset numeric powers use an en dash as the leading minus.
+    // Do not reinterpret ranges or dashes on unrelated annotations.
+    return /^[\d+−-]+$/.test(value) || (node.nodeName === "SUP" && /^–\d+$/.test(value)
+      && node.previousSibling?.nodeType === 3 && /\d$/.test(node.previousSibling.nodeValue));
   },
   replacement(content, node) {
     const digits = node.nodeName === "SUP" ? "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻" : "₀₁₂₃₄₅₆₇₈₉₊₋₋";
-    return node[DOM_TEXT_CONTENT].trim().replace(/[\d+−-]/g, ch => digits["0123456789+−-".indexOf(ch)]);
+    return node[DOM_TEXT_CONTENT].trim().replace(/^–/, "-").replace(/[\d+−-]/g, ch => digits["0123456789+−-".indexOf(ch)]);
   },
 });
 
@@ -63,6 +67,31 @@ const stackedFraction = Object.freeze({
   },
 });
 
+// No source annotation: a standalone, unstyled fraction of two atomic
+// operands has an unambiguous linear form. A barless mfrac can be a binomial.
+function simpleFraction(math) {
+  let parent = math;
+  if (math.firstElementChild?.localName === "mrow" && math.children.length === 1) {
+    parent = math.firstElementChild;
+    if (parent.attributes.length) return "";
+  }
+  const frac = parent.firstElementChild;
+  if (frac?.localName !== "mfrac" || parent.children.length !== 1
+    || frac.attributes.length || frac.children.length !== 2) return "";
+  const a = frac.firstElementChild;
+  const b = a.nextElementSibling;
+  if (math[DOM_TEXT_CONTENT].replace(/\s/g, "") !== (a[DOM_TEXT_CONTENT] + b[DOM_TEXT_CONTENT]).replace(/\s/g, "")) return "";
+  const atom = node => {
+    if (node.attributes.length || node.childNodes.length !== 1 || node.firstChild.nodeType !== 3) return "";
+    const text = node[DOM_TEXT_CONTENT].trim();
+    if (node.localName === "mi" && /^[a-zA-Z]$/.test(text)) return text;
+    return node.localName === "mn" && /^\d{1,40}(?:\.\d{1,20})?$/.test(text) ? text : "";
+  };
+  const numerator = atom(a);
+  const denominator = atom(b);
+  return numerator && denominator ? "\\frac{" + numerator + "}{" + denominator + "}" : "";
+}
+
 // Use literal code for TeX supplied by math renderers. Executing arbitrary
 // commands in a downstream math renderer isn't required for copying a formula.
 function mathSource(node) {
@@ -72,7 +101,8 @@ function mathSource(node) {
     source = node[DOM_GET_ATTRIBUTE]("alttext") || "";
   } else {
     const semantics = node.firstElementChild;
-    if (semantics?.localName !== "semantics" || semantics.nextElementSibling) return "";
+    if (semantics?.localName !== "semantics") return simpleFraction(node);
+    if (semantics.nextElementSibling) return "";
     const annotations = semantics[DOM_QUERY_SELECTOR_ALL]("annotation[encoding='application/x-tex']");
     if (annotations.length !== 1 || annotations[0].firstElementChild || annotations[0].parentNode !== semantics) return "";
     source = annotations[0][DOM_TEXT_CONTENT];
@@ -109,7 +139,25 @@ const mathSourceRule = Object.freeze({
   replacement: (content, node) => "`" + mathSource(node) + "`",
 });
 
+// Turndown escapes each non-code text node. Keep its normal escaping on
+// both sides of a formula, including neighboring markup and rejected input.
+function escapeInlineMath(text) {
+  const escape = TurndownService.prototype.escape;
+  if (!text.includes("\\(")) return escape(text);
+  let start = 0, output = "";
+  for (const match of text.matchAll(/(?<![\\\x60])\\\((.{1,512}?)\\\)(?!\\\(|\x60)/g)) {
+    const tex = match[1].trim();
+    const plain = tex.replace(/\\(?:frac|sqrt|cdot|times|div|pi|alpha|beta|gamma|theta|sigma)\b/g, " ");
+    if (!/^[\p{L}\d +*/=(),.^_{}-]+$/u.test(plain)
+      || (plain === tex && !/^[\p{L}\d]$|[+*/=^_-]/u.test(tex))) continue;
+    output += escape(text.slice(start, match.index)) + "\x60" + tex + "\x60";
+    start = match.index + match[0].length;
+  }
+  return output + escape(text.slice(start));
+}
+
 function gfmInlineRules(turndown) {
+  turndown.escape = escapeInlineMath;
   turndown.addRule("pmNumericScript", numericScript);
   turndown.addRule("pmStackedFraction", stackedFraction);
   turndown.addRule("pmDisplayMath", displayMath);
@@ -278,6 +326,41 @@ function columnHeaders(first) {
   return cells.length > 1 && cells.every((cell) => cell.nodeName === "TH") ? first : null;
 }
 
+// GFM allows one header row. Combine two tiers only when each explicitly
+// grouped column has one aligned leaf. Leave ambiguous grids as source rows.
+function groupedHeaders(table, info, width) {
+  const top = info.header;
+  if (top?.parentNode.nodeName !== "THEAD" || top.previousElementSibling !== info.title) return;
+  const bottom = top.nextElementSibling;
+  if (!bottom || bottom.nodeName !== "TR" || bottom.nextElementSibling || table[DOM_QUERY_SELECTOR]("[headers]")) return;
+  const leaves = rowCells(bottom);
+  if (!leaves.length) return;
+  const labels = [];
+  let index = 0;
+  for (const cell of rowCells(top)) {
+    const group = info.text.get(cell);
+    const scope = cell[DOM_GET_ATTRIBUTE]("scope");
+    const span = spanOf(cell);
+    if (!group) return;
+    if (span === 1) {
+      if ((scope && scope !== "col") || !["2", "0"].includes(cell[DOM_GET_ATTRIBUTE]("rowspan"))) return;
+      labels.push(group);
+      continue;
+    }
+    if (scope !== "colgroup" || cell[DOM_HAS_ATTRIBUTE]("rowspan")) return;
+    for (let i = 0; i < span; i++) {
+      const leaf = leaves[index++];
+      const label = info.text.get(leaf);
+      if (!label || leaf.nodeName !== "TH" || info.columns.get(leaf) !== labels.length
+        || spanOf(leaf) !== 1 || (leaf[DOM_GET_ATTRIBUTE]("scope") || "col") !== "col") return;
+      labels.push(group + " " + label);
+    }
+  }
+  if (index === leaves.length && labels.length === width && new Set(labels).size === width) {
+    return "| " + labels.join(" | ") + " |";
+  }
+}
+
 function rowHeader(row) {
   const [first, ...rest] = rowCells(row);
   return first?.nodeName === "TH" && rest.length ? first : null;
@@ -387,7 +470,13 @@ function tableRules(turndown) {
         return label ? `\n\n**${turndown.escape(label)}**\n\n${content}\n\n` : `\n\n${content}\n\n`;
       }
       const info = tableInfo(closest(node, "TABLE"));
-      const text = cellText(content);
+      let text = cellText(content);
+      // A heading used to style the entire cell cannot render as a heading
+      // in a GFM row. Its generated hashes would become part of the value.
+      if (text.startsWith("#") && /^H[1-6]$/.test(node.firstElementChild?.nodeName)
+        && node.children.length === 1 && labelText(node) === labelText(node.firstElementChild)) {
+        text = text.replace(/^#{1,6} /, "");
+      }
       info.text.set(node, text);
       // A spanned value holds for each column it covers, unless it's the whole row (a caption).
       const span = spanOf(node);
@@ -418,11 +507,14 @@ function tableRules(turndown) {
   turndown.addRule("pmTable", {
     filter: "table",
     replacement(content, node) {
-      const { block, caption, titleText } = tableInfo(node);
+      const info = tableInfo(node);
+      const { block, caption, titleText } = info;
       if (block) return `\n\n${content}\n\n`;
       const lines = content.split("\n").filter((line) => line.startsWith("|"));
       if (!lines.length) return "\n\n";
       const width = Math.max(...lines.map((line) => line.split(/(?<!\\)\|/).length - 2));
+      const merged = groupedHeaders(node, info, width);
+      if (merged) lines.splice(0, 2, merged);
       const padded = lines.map((line) => {
         const cells = line.split(/(?<!\\)\|/).length - 2;
         return cells < width ? `${line}${" |".repeat(width - cells)}` : line;

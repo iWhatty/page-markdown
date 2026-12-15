@@ -354,6 +354,19 @@ function standardizeTabPanels(doc, stats, concealment, trial) {
 function standardizeAsides(doc) {
   for (const aside of Array.from(doc[DOM_QUERY_SELECTOR_ALL]("main aside, article aside, [role='main'] aside"))) {
     const name = `${aside[DOM_GET_ATTRIBUTE]("class") || ""} ${aside[DOM_GET_ATTRIBUTE]("aria-label") || ""} ${aside[DOM_GET_ATTRIBUTE]("role") || ""}`;
+    // Tutorials often put the actual example and its source in separate
+    // asides. Keep table and code structure without creating a quotation.
+    if (/(?:^|[\s_-])example(?:$|[\s_-])/i.test(name)
+      && !OTHER_ASIDE.test(name + " " + (aside.id || ""))
+      && !isHiddenElement(aside) && !aside.closest("nav, footer, [role='navigation'], [hidden], [aria-hidden='true']")
+      && aside[DOM_FIRST_ELEMENT_CHILD]?.matches("header, h2, h3, h4")
+      && aside[DOM_QUERY_SELECTOR]("table th, pre")
+      && !aside[DOM_QUERY_SELECTOR]("a, aside, nav, form, button, input, select")) {
+      const example = doc[DOM_CREATE_ELEMENT]("div");
+      example.append(...Array.from(aside.childNodes));
+      aside.replaceWith(example);
+      continue;
+    }
     if (!NOTE_ASIDE.test(name) || OTHER_ASIDE.test(name)) continue;
     const quote = doc[DOM_CREATE_ELEMENT]("blockquote");
     quote.append(...Array.from(aside.childNodes));

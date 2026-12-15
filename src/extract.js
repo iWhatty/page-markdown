@@ -59,8 +59,7 @@ export function isCollapsedAnswer(el) {
 // <main> or else the body, without navigation, other page chrome or anything
 // hidden, except code behind a "Show code" toggle and collapsed answers. A header
 // inside <main> usually belongs to the content; one in the body doesn't.
-function mainContentRoot(doc) {
-  const main = doc[DOM_QUERY_SELECTOR](MAIN);
+function mainContentRoot(doc, main) {
   const root = (main || doc.body || doc[DOM_DOCUMENT_ELEMENT]).cloneNode(true);
   for (const el of Array.from(root[DOM_QUERY_SELECTOR_ALL](`${PAGE_CHROME}, aside, template, [role='complementary']${main ? "" : ", header"}`))) {
     const guide = main && guidanceList(el);
@@ -237,8 +236,7 @@ function articleWithoutComments(root, articleHtml) {
 }
 
 // Readability chose a container above <main>, and the site's menu came with it.
-function keptSiteMenu(doc, kept) {
-  const main = doc[DOM_QUERY_SELECTOR](MAIN);
+function keptSiteMenu(doc, main, kept) {
   if (!main) return false;
   const text = withoutSpaces(main[DOM_TEXT_CONTENT] || "");
   if (!kept.includes(text.slice(text.length >> 1, (text.length >> 1) + MENU_SAMPLE_CHARS))) return false;
@@ -320,11 +318,33 @@ function withoutMisleadingNames(doc) {
       // Short grammar examples inside a permalink wrapper can fall below
       // Readability's text threshold. Preserve the pre as a direct child.
       if (section?.localName === "section" && section[DOM_FIRST_ELEMENT_CHILD] === heading) {
+        const sectionId = section[DOM_GET_ATTRIBUTE]("id");
+        const numbered = /^section-\d+(?:\.\d+)*$/.test(sectionId || "");
         for (const wrap of Array.from(section.children)) {
-          if (wrap.localName !== "div" || wrap.children.length !== 2) continue;
+          // Normative notes can be an aside rather than a sidebar. Require
+          // both the section's numbering and an explicit paragraph label.
+          if (numbered && wrap.localName === "aside" && wrap.children.length === 1) {
+            const id = wrap[DOM_GET_ATTRIBUTE]("id");
+            const note = wrap[DOM_FIRST_ELEMENT_CHILD];
+            const label = note[DOM_FIRST_ELEMENT_CHILD];
+            if (id?.startsWith(sectionId + "-") && /^\d+$/.test(id.slice(sectionId.length + 1))
+              && note.localName === "p" && note[DOM_GET_ATTRIBUTE]("id") === id + ".1"
+              && label?.localName === "strong" && /^note:$/i.test(label[DOM_TEXT_CONTENT].trim())
+              && !isHiddenElement(wrap) && wrap[DOM_GET_ATTRIBUTE]("aria-hidden") !== "true") {
+              wrap.replaceWith(...Array.from(wrap.childNodes));
+            }
+          }
+          if (wrap.localName !== "div") continue;
           const example = wrap[DOM_FIRST_ELEMENT_CHILD];
-          const link = example.nextElementSibling;
           const id = wrap[DOM_GET_ATTRIBUTE]("id");
+          // A captioned registry can use "header" in its wrapper ID too.
+          if (numbered && wrap.children.length === 1 && example.localName === "table"
+            && /header/i.test(id || "") && example[DOM_QUERY_SELECTOR]("caption")
+            && example[DOM_QUERY_SELECTOR]("thead th")) {
+            wrap[DOM_REMOVE_ATTRIBUTE]("id");
+          }
+          if (wrap.children.length !== 2) continue;
+          const link = example.nextElementSibling;
           if (example.localName === "pre" && /^section-[\d.]+-\d+$/.test(id || "")
             && link.matches("a.pilcrow") && link[DOM_GET_ATTRIBUTE]("href") === "#" + id
             && !isHiddenElement(wrap) && wrap[DOM_GET_ATTRIBUTE]("aria-hidden") !== "true") {
@@ -452,8 +472,9 @@ function extract(doc, options, includeErrorDetail) {
   // Too little from the default extractor: the page's own <main>, if it marks
   // one and it holds enough, beats a full page that opens with site navigation.
   const tooLittle = (fallbackReason, title) => {
-    if (typeof mode !== "function" && doc[DOM_QUERY_SELECTOR](MAIN)) {
-      const root = mainContentRoot(doc);
+    const main = typeof mode !== "function" && doc[DOM_QUERY_SELECTOR](MAIN);
+    if (main) {
+      const root = mainContentRoot(doc, main);
       if (options.trial) options.trial.select(root);
       const html = root[DOM_INNER_HTML] || "";
       if (textLength(html) >= minChars) {
@@ -482,7 +503,18 @@ function extract(doc, options, includeErrorDetail) {
       }
       return "";
     };
-    const root = mainContentRoot(doc);
+    const main = doc[DOM_QUERY_SELECTOR](MAIN);
+    const siteMenu = keptSiteMenu(doc, main, keptText);
+    // The fallback only removes content. Its unpruned HTML is therefore
+    // an upper bound for both share tests. Use the same serialized length
+    // (including entities) as the fallback, not textContent. Site menus
+    // and linked discussions can still override a well-covered article.
+    if (!siteMenu && !options.trial && typeof mode !== "function") {
+      const source = main || doc.body || doc[DOM_DOCUMENT_ELEMENT];
+      if ((!share || source.localName !== "body" || !source[DOM_QUERY_SELECTOR]("tr[id] .comment"))
+        && (!share || kept >= textLength(source[DOM_INNER_HTML]) * share * SECTION_SHARE_FACTOR)) return result;
+    }
+    const root = mainContentRoot(doc, main);
     const discussion = typeof mode === "function" ? null : linkedDiscussion(root, kept, keptText, share);
     if (discussion) {
       const { thread, fallbackReason } = discussion;
@@ -493,7 +525,7 @@ function extract(doc, options, includeErrorDetail) {
     if (options.trial) options.trial.select(root);
     const html = root[DOM_INNER_HTML] || "";
     const available = textLength(html);
-    const reason = keptSiteMenu(doc, keptText) && available >= minChars
+    const reason = siteMenu && available >= minChars
       ? "extracted_site_menu" : missing(root, available);
     if (reason) {
       const article = reason === "extracted_site_menu" ? null : articleWithoutComments(root, result.html);

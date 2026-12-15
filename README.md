@@ -98,7 +98,7 @@ for examples and limitations.
 ## Browser size
 
 The browser build includes Mozilla Readability, Turndown and text-sanctifier.
-The main entry measures **106.7 KB minified, 38.9 KB gzip** in the current
+The main entry measures **109.9 KB minified, 39.8 KB gzip** in the current
 source tree. Trial diagnostics use a separate entry. Run `npm run size` in
 the repository for both totals and each dependency's contribution.
 
