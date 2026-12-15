@@ -219,6 +219,19 @@ function removeOwnPermalinks(heading, stats) {
   if (!id) return;
   const title = (heading[DOM_TEXT_CONTENT] || "").trim();
   const inside = Array.from(heading[DOM_QUERY_SELECTOR_ALL]("[href]"));
+  // Numbered specifications often link the number to the containing
+  // section and the title to the heading. Both labels are substantive.
+  const [number, name] = inside;
+  const sectionId = inside.length === 2 && heading.parentElement?.[DOM_GET_ATTRIBUTE]("id");
+  if (sectionId && inside.length === 2
+    && number.matches("a.section-number") && name.matches("a.section-name")
+    && number[DOM_GET_ATTRIBUTE]("href") === `#${sectionId}`
+    && name[DOM_GET_ATTRIBUTE]("href") === `#${id}`) {
+    number.replaceWith(...Array.from(number.childNodes));
+    name.replaceWith(...Array.from(name.childNodes));
+    inside.length = 0;
+    stats.headingWidgetsRemoved += 2;
+  }
   for (const link of [...inside, heading.previousElementSibling, heading.nextElementSibling]) {
     if (link?.[DOM_GET_ATTRIBUTE]("href") !== `#${id}`) continue;
     if (inside.includes(link) && (link[DOM_TEXT_CONTENT] || "").trim() === title) link.replaceWith(...Array.from(link.childNodes));

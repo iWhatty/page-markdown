@@ -311,6 +311,34 @@ function withoutMisleadingNames(doc) {
       && !isHiddenElement(el) && el[DOM_GET_ATTRIBUTE]("aria-hidden") !== "true") el.replaceWith(...Array.from(el.childNodes));
   }
   for (const heading of Array.from(doc[DOM_QUERY_SELECTOR_ALL]("h1, h2, h3, h4, h5, h6"))) {
+    // Generated specifications use aliases such as "header.fields" around
+    // numbered sections. Readability mistakes these IDs for page headers.
+    // Limit the change to a single-section wrapper on the extractor copy.
+    if (heading[DOM_GET_ATTRIBUTE]("id")?.startsWith("name-")) {
+      const section = heading.parentElement;
+      const alias = section?.parentElement;
+      // Short grammar examples inside a permalink wrapper can fall below
+      // Readability's text threshold. Preserve the pre as a direct child.
+      if (section?.localName === "section" && section[DOM_FIRST_ELEMENT_CHILD] === heading) {
+        for (const wrap of Array.from(section.children)) {
+          if (wrap.localName !== "div" || wrap.children.length !== 2) continue;
+          const example = wrap[DOM_FIRST_ELEMENT_CHILD];
+          const link = example.nextElementSibling;
+          const id = wrap[DOM_GET_ATTRIBUTE]("id");
+          if (example.localName === "pre" && /^section-[\d.]+-\d+$/.test(id || "")
+            && link.matches("a.pilcrow") && link[DOM_GET_ATTRIBUTE]("href") === "#" + id
+            && !isHiddenElement(wrap) && wrap[DOM_GET_ATTRIBUTE]("aria-hidden") !== "true") {
+            wrap.replaceWith(...Array.from(wrap.childNodes));
+          }
+        }
+      }
+      if (section?.localName === "section" && section[DOM_FIRST_ELEMENT_CHILD] === heading
+        && /^section-\d+(?:\.\d+)*$/.test(section[DOM_GET_ATTRIBUTE]("id") || "")
+        && alias?.localName === "div" && alias.children.length === 1
+        && /header/i.test(alias[DOM_GET_ATTRIBUTE]("id") || "")) {
+        alias[DOM_REMOVE_ATTRIBUTE]("id");
+      }
+    }
     heading[DOM_REMOVE_ATTRIBUTE]("class");
     heading[DOM_REMOVE_ATTRIBUTE]("id");
   }

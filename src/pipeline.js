@@ -3,11 +3,11 @@ import { DOM_GET_ATTRIBUTE, DOM_QUERY_SELECTOR, DOM_TEXT_CONTENT, DOM_DOCUMENT_E
 // sanitize → standardize → extract → convert → clean (→ mode) (→ hidden text)
 import { sanitizeToInertDocument } from "./sanitize.js";
 import { standardizeDocument } from "./standardize.js";
-import { extractForCapture } from "./extract.js";
+import { extractForCapture, isHiddenElement } from "./extract.js";
 import { htmlToMarkdown } from "./convert.js";
 import { cleanMarkdown, applyMode, mapOutsideFences } from "./clean.js";
 import { collectMetadata, visibleAttribution, reviewByline } from "./metadata.js";
-import { recoverLeadParagraph, chooseHeadline, htmlText } from "./refine.js";
+import { recoverLeadParagraph, chooseHeadline, htmlText, openingSection } from "./refine.js";
 import { collectPageFacts, pageFactsMarkdown, escapeMarkdown } from "./facts.js";
 import { recoverProduct } from "./product.js";
 import { removeHiddenText, hiddenTextOmissions } from "./hidden.js";
@@ -169,8 +169,8 @@ export function runPipeline(input, options = {}, trial = null) {
   const credit = readable && input === doc && headline && typeof options.extract !== "function"
     ? visibleAttribution(inert, headline) : undefined;
   if (credit) {
-    pageMetadata.author ||= credit.author;
-    pageMetadata.published ||= credit.published;
+    if (credit.author) pageMetadata.author ||= credit.author;
+    if (credit.published) pageMetadata.published ||= credit.published;
   }
   // Readability lifts the article's H1 out as its title; put a clean heading
   // back so the capture stands alone, unless the body still has a top-level one.
@@ -178,6 +178,10 @@ export function runPipeline(input, options = {}, trial = null) {
   if (options.includeTitle !== false && readable && mode !== "text_only") {
     if (headline && !hasTopHeading(main.markdown)) {
       creditLine = missingCredit(credit, extractedHtml);
+      if (extraction.method === "readability" && typeof options.extract !== "function" && main.markdown.startsWith("## " + headline + "\n\n")) {
+        const section = openingSection(inert, headline, extractedHtml, isHiddenElement);
+        if (section) main.markdown = "## " + escapeMarkdown(section) + main.markdown.slice(3 + headline.length);
+      }
       main.markdown = `# ${headline}\n\n${creditLine}${main.markdown}`;
       if (trial) trial.titleAdded = true;
     }
@@ -224,7 +228,7 @@ export function runPipeline(input, options = {}, trial = null) {
       ...pageMetadata,
       ...(headline ? { headline } : {}),
       ...(extraction.title ? { extractedTitle: extraction.title } : {}),
-      ...(credit || byline ? { byline: credit?.author || byline } : {}),
+      ...(credit?.author || byline ? { byline: credit?.author || byline } : {}),
     },
     extraction: {
       method: extraction.method,

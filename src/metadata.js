@@ -32,6 +32,19 @@ export function visibleAttribution(doc, headline) {
   const titles = Array.from(doc[DOM_QUERY_SELECTOR_ALL]("h1")).filter(el => clean(el[DOM_TEXT_CONTENT]) === headline);
   if (titles.length !== 1 || !visibleLabel(titles[0], 500)) return;
   const title = titles[0];
+  // Preserve an unambiguous title timestamp in its original language.
+  // A generic date label alone cannot distinguish publication from revision.
+  const dates = title.nextElementSibling;
+  if (dates?.matches("div.date") && !title.closest("nav, aside, footer, [role='navigation']")) {
+    const stamps = dates[DOM_QUERY_SELECTOR_ALL](".timestamp, time");
+    const stamp = stamps[0];
+    if (stamps.length === 1 && stamp === dates.firstElementChild && stamp.matches("span.timestamp")) {
+      const date = visibleLabel(stamp, 60);
+      if (/^\p{Nd}{1,2} [\p{L}\p{M}][\p{L}\p{M} ./-]+ \p{Nd}{4}$/u.test(date)) {
+        return { author: "", date, published: "", subtitle: "" };
+      }
+    }
+  }
   const header = title.closest("article header");
   if (header) {
     const authors = header[DOM_QUERY_SELECTOR_ALL](".author, [rel~='author'], [itemprop='author']");

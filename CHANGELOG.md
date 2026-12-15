@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keep more numbered sections and grammar examples in technical specifications. Recover missing opening headings and localized title dates.
+- Preserve copyable TeX from supported MathML annotations and simple standalone arithmetic.
+
 - Avoid joining details from separate product offers during recovery. Trial diagnostics now flag restored title credits and product details.
 
 - Readable capture can recover product options, prices and availability, article credits and linked steps in guides.

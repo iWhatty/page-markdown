@@ -63,14 +63,40 @@ const stackedFraction = Object.freeze({
   },
 });
 
+// Use literal code for TeX supplied by math renderers. Executing arbitrary
+// commands in a downstream math renderer isn't required for copying a formula.
+function mathSource(node) {
+  if (node.localName !== "math") return "";
+  let source = "";
+  if (node[DOM_GET_ATTRIBUTE]("display") === "block" && node.classList.contains("ltx_Math")) {
+    source = node[DOM_GET_ATTRIBUTE]("alttext") || "";
+  } else {
+    const semantics = node.firstElementChild;
+    if (semantics?.localName !== "semantics" || semantics.nextElementSibling) return "";
+    const annotations = semantics[DOM_QUERY_SELECTOR_ALL]("annotation[encoding='application/x-tex']");
+    if (annotations.length !== 1 || annotations[0].firstElementChild || annotations[0].parentNode !== semantics) return "";
+    source = annotations[0][DOM_TEXT_CONTENT];
+  }
+  // LaTeXML splits long commands with a percent and newline.
+  if (!source || source.length > 2048) return "";
+  const tex = source.replace(/(?<!\\)%\r?\n/g, "").trim();
+  return /\\[a-zA-Z]+/.test(tex) && !/[\x00-\x1f\x60<>|$\[\]]/.test(tex) ? tex : "";
+}
+
 // Only promote an isolated TeX expression. Leave mixed text, markup and
 // possible Markdown/HTML delimiters on the ordinary escaped path.
 const displayMath = Object.freeze({
   filter(node) {
-    if (node.nodeName !== "P" || node.firstElementChild) return false;
+    if ((node.nodeName !== "P" && node.nodeName !== "DIV") || node.firstElementChild) return false;
     const text = node[DOM_TEXT_CONTENT].trim();
-    if (!(text.startsWith("\\(") && text.endsWith("\\)") || text.startsWith("\\[") && text.endsWith("\\]"))) return false;
     const body = text.slice(2, -2);
+    // Readability can turn the display wrapper into an unclassed paragraph.
+    if (text.startsWith("$$") && text.endsWith("$$") && (node.nodeName === "P" || node.classList.contains("arithmatex"))) {
+      // Only simple arithmetic with known operators on this raw-text path.
+      return /\\(?:cdot|times|div)\b/.test(body) &&
+        /^[a-zA-Z0-9 +*/=(),.^_-]+$/.test(body.replace(/\\(?:cdot|times|div)\b/g, " "));
+    }
+    if (node.nodeName !== "P" || !(text.startsWith("\\(") && text.endsWith("\\)") || text.startsWith("\\[") && text.endsWith("\\]"))) return false;
     return Boolean(body.trim()) && !/[<>$\x60\[\]]|\\[()]/.test(body);
   },
   replacement(content, node) {
@@ -78,10 +104,16 @@ const displayMath = Object.freeze({
   },
 });
 
+const mathSourceRule = Object.freeze({
+  filter: node => Boolean(mathSource(node)),
+  replacement: (content, node) => "`" + mathSource(node) + "`",
+});
+
 function gfmInlineRules(turndown) {
   turndown.addRule("pmNumericScript", numericScript);
   turndown.addRule("pmStackedFraction", stackedFraction);
   turndown.addRule("pmDisplayMath", displayMath);
+  turndown.addRule("pmMathSource", mathSourceRule);
   // Link text is one line: a link around blocks would otherwise split across lines.
   turndown.addRule("pmInlineLink", {
     filter: (node) => (node.nodeName === "A" && Boolean(node[DOM_GET_ATTRIBUTE]("href")))

@@ -237,6 +237,14 @@ Markdown and model inputs. Treat incomplete observations as unknown.
 - **Math support is selective.** Simple numeric superscripts and subscripts use
   Unicode. Recognized stacked fractions use parentheses and a slash. Isolated
   TeX can use display delimiters, which require a math-aware Markdown viewer.
+  Supported MathML annotations and LaTeXML display formulas can supply
+  single-line TeX as inline code. This preserves commands for copying.
+  The source annotation may differ from the visible expression. Treat it as
+  untrusted page content. Complex notation without a usable annotation may
+  still lose grouping or fraction structure.
+- **A date below a title can be ambiguous.** A visible localized timestamp
+  may appear under a recovered heading without setting `metadata.published`.
+  The page may be reporting a revision date.
 - **Some legacy markup loses paragraph breaks.** Readability can drop runs of
   `<br>` between inline elements in old HTML. The text survives; a paragraph
   break may not.

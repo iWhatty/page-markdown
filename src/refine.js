@@ -63,6 +63,26 @@ function firstHeading(doc) {
   return cleanHeading((scoped || doc[DOM_QUERY_SELECTOR]?.("h1"))?.[DOM_TEXT_CONTENT]);
 }
 
+// Readability can demote the H1 and discard the real first H2 as a
+// near-duplicate of the document title. Require the same opening prose
+// immediately after that heading before using its plain-text label.
+export function openingSection(doc, headline, html, hidden) {
+  const title = doc[DOM_QUERY_SELECTOR]("main h1, article h1, [role='main'] h1");
+  if (!title || cleanHeading(title[DOM_TEXT_CONTENT]) !== headline) return "";
+  const heading = title.parentElement[DOM_QUERY_SELECTOR]("h2");
+  if (!heading || heading.parentElement !== title.parentElement || heading.firstElementChild) return "";
+  const paragraph = heading.nextElementSibling;
+  if (paragraph?.nodeName !== "P" || heading.closest("[aria-hidden=true], nav, aside, footer")) return "";
+  if (title.parentElement[DOM_QUERY_SELECTOR]("h1, h2") !== title) return "";
+  for (let el = heading; el; el = el.parentElement) if (hidden(el)) return "";
+  const label = cleanHeading(heading[DOM_TEXT_CONTENT]);
+  if (!label || label === headline || label.length > 200) return "";
+  const opening = withoutSpaces(norm(htmlText(html.slice(0, 4096))));
+  const prefix = withoutSpaces(norm(headline));
+  return opening.startsWith(prefix) && startsAlike(opening.slice(prefix.length), withoutSpaces(norm(paragraph[DOM_TEXT_CONTENT])))
+    ? label : "";
+}
+
 // Drops site-name segments at either end: "Page | Site", "Site - Page".
 function stripSiteSuffix(title, siteName) {
   let result = String(title || "").trim();

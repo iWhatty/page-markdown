@@ -12,6 +12,21 @@ function article(info, meta) {
   return page("<article><header>" + info + "<h1>" + title + "</h1></header><div>" + prose.repeat(6) + "</div></article>", meta);
 }
 
+test("a localized title timestamp stays separate from reading time and publication metadata", () => {
+  const date = "12 تشرين الأول/أكتوبر 2023";
+  const capture = label => pageToMarkdown(page('<header><h1>' + title +
+    '</h1><div class="date">' + label + '<div>5 minutes</div></div></header><article>' + prose.repeat(5) + '</article>'));
+  const stamp = '<span class="timestamp">' + date.replace(" الأول", "&nbsp;الأول") + '</span>';
+  const result = capture(stamp);
+  assert.ok(result.markdown.includes(date));
+  assert.doesNotMatch(result.markdown, /5 minutes/);
+  assert.equal(result.metadata.published, "");
+  assert.equal(result.metadata.byline, undefined);
+  for (const bad of [stamp + stamp, stamp.replace("<span", "<span hidden"), stamp.replace("2023", "soon")]) {
+    assert.doesNotMatch(capture(bad).markdown, /تشرين/);
+  }
+});
+
 test("a dropped article header supplies the visible byline and publication date", () => {
   const doc = article('<span class="author">Ada [Example]</span>' +
     '<time class="published" datetime="2024-02-01">February 1</time>' +
