@@ -13,6 +13,42 @@ const input = body => parseHTML("<html><head><title>Data tables</title></head><b
   prose.repeat(2) + body + prose + "</main></body></html>").document;
 const options = { url: "https://guide.example/tables/A10" };
 
+test("a chapter title wins over book navigation when both agree with the document title", () => {
+  const book = title => parseHTML('<html><head><title>' + title + '</title></head><body>' +
+    '<div id="mdbook-help-container"><div id="mdbook-help-popup"><h2>Shortcut help</h2>' +
+    '<p>Press <kbd>A</kbd> for shortcuts</p></div></div>' +
+    '<nav><h1 class="menu-title">A handbook</h1></nav>' +
+    '<div id="mdbook-content"><main><h2 id="values"><a class="header" href="#values">' +
+    'Using <code>Value&lt;T&gt;</code></a></h2>' + prose.repeat(2) +
+    '<h3>Keys</h3><p>Press <kbd>C</kbd> for examples</p></main></div></body></html>').document;
+  const doc = book("Using Value&lt;T&gt; - A handbook");
+  const before = doc.toString();
+  const { markdown, metadata } = pageToMarkdown(doc, options);
+  assert.equal(metadata.headline, "Using Value<T>");
+  assert.ok(markdown.startsWith("# Using `Value<T>`\n"));
+  assert.doesNotMatch(markdown, /Shortcut help|## Using/);
+  assert.match(markdown, /for examples/);
+  assert.equal(markdown, trial(doc, { ...options, diagnostics: "trial" }).markdown);
+  assert.equal(doc.toString(), before);
+  assert.notEqual(pageToMarkdown(book("Other chapter - A handbook"), options).metadata.headline, "Using Value<T>");
+});
+
+test("annotated references and their applicability survive in a dense introductory box", () => {
+  const block = '<section><h2>Requirements</h2><div><p>See these rules:</p><ul>' +
+    '<li><a href="./A13">A13: Supply a full label for the current value</a> (<strong>Required</strong>)</li>' +
+    '<li><a href="./A15">A15: Keep every date and time readable</a> (<strong>Optional</strong>)</li>' +
+    '</ul><p>Applies to <code>time</code> elements.</p></div></section>';
+  const doc = input(block);
+  const before = doc.toString();
+  const { markdown } = pageToMarkdown(doc, options);
+  assert.match(markdown, /guide\.example\/tables\/A13/);
+  assert.match(markdown, /guide\.example\/tables\/A15/);
+  assert.match(markdown, /Applies to `time` elements/);
+  assert.equal(markdown, trial(doc, { ...options, diagnostics: "trial" }).markdown);
+  assert.equal(doc.toString(), before);
+  assert.doesNotMatch(pageToMarkdown(input(block.replace("<div>", "<div hidden>")), options).markdown, /A13/);
+});
+
 test("code examples about headers survive with their numbered cross-references", () => {
   const doc = input(example + related);
   const before = doc.toString();

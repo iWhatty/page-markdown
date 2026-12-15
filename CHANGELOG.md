@@ -2,41 +2,28 @@
 
 ## Unreleased
 
-- Keep a code example that follows a recovered introduction in technical articles.
+### Upgrading
 
-- Show HTML tags in page titles as text so readers can still display the article that follows.
+- Invalid modes, flags and extraction thresholds now throw early. Check option values before calling `pageToMarkdown()`.
+- Extractor failures report `extractor_error` without exception details.
+- Each `createTurndown()` call returns an independent converter. Keep the instance to reuse custom rules.
 
-- Keep more technical examples and tables with sticky headings in readable capture. Skip unnecessary HTML serialization when the extracted article already covers the page.
+### Content recovery
 
-- Separate clearly linked sets of column headings in a single table and preserve variable powers such as 10ⁿ.
+- Use the chapter heading on matching mdBook pages and omit the keyboard shortcut popup. Keep annotated reference lists in technical guides.
+- Recover introductions with opening code examples, technical headings, grammar examples and linked guide steps. HTML tags in generated titles display as text.
+- Keep more article credits, localized dates and linked notes. Skip more chapter menus and recently viewed items.
+- Preserve nested replies with explicit parent links. Readable capture can recover a thread when only the opening post survived.
+- Keep product options, prices and availability together without combining separate offers.
+- For saved HTML without body text, opt into `staticFallback: true` to recover parsed `noscript` content. Check `extraction.staticFallbackUsed` and `extraction.emptyOutput` for fallback or notice-only results.
 
-- Keep units with their columns in supported two-level table headers. Preserve more numbered sections and tutorial examples.
-- Copy simple MathML fractions and recognized inline TeX as code. Readable capture can skip an extra document copy.
+### Tables, formulas and code
 
-- Keep the minus sign directly readable in numeric table cells, including decimals and measurements.
-
-- Keep more numbered sections and grammar examples in technical specifications. Recover missing opening headings and localized title dates.
-- Preserve copyable TeX from supported MathML annotations and simple standalone arithmetic.
-
-- Avoid joining details from separate product offers during recovery. Trial diagnostics now flag restored title credits and product details.
-
-- Readable capture can recover product options, prices and availability, article credits and linked steps in guides.
-- Preserve indentation in more code examples, numeric superscripts and subscripts, stacked fractions and standalone TeX expressions.
-
-- Linked discussions can retain nested replies when parent links are explicit. Large tables can recover missing records even when part of the grid survived.
-
-- Readable captures can recover a discussion when the opening post alone would omit a linked thread. Ordinary articles can still omit their comments.
-- Recover large data tables when article extraction drops the entire grid. Keep a full-width title above the column labels in Markdown.
-
-- Readable capture preserves linked notes and pricing disclaimers more often and skips some chapter menus and recently viewed product lists.
-- Check `extraction.emptyOutput` for notice-only or blank output and `extraction.staticFallbackUsed` for alternate content.
-
-- For saved pages with no body text, `staticFallback: true` can recover parsed `noscript` content. The result includes a warning when this happens.
-- Preserve links and code in table captions, values across mixed row and column spans, and labels inside ARIA checkboxes.
-- `pageToMarkdown` now reports `extractor_error` without exception details. Hidden-text cleanup also covers omitted tab labels.
-- Invalid conversion options now throw early. Check mode names, boolean flags and extraction thresholds.
-- Link removal now handles escaped parentheses and quoted titles, and preserves literal Markdown inside multi-backtick code spans.
-- Each `createTurndown()` call now returns an independent converter. Keep that instance to reuse custom rules. Other conversions use the default rules.
+- Recover missing tables and records, including grids with sticky headings or plain row headers. Keep captions, full-width titles, grouped headers and units associated with their columns.
+- Preserve indentation, negative values, powers, fractions, supported MathML annotations and inline TeX.
+- Keep link stripping from changing literal Markdown in multi-backtick code spans. Handle escaped parentheses and quoted titles.
+- Hidden-text cleanup also covers omitted tab labels. Trial diagnostics flag restored credits and product details.
+- Readable capture can skip redundant document copies and HTML serialization.
 
 ## 0.3.3 - 2026-12-12
 

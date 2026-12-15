@@ -178,6 +178,10 @@ export function runPipeline(input, options = {}, trial = null) {
   // back so the capture stands alone, unless the body still has a top-level one.
   let creditLine = "";
   if (options.includeTitle !== false && readable && mode !== "text_only") {
+    if (headline && main.markdown.startsWith("## ") && inert[DOM_QUERY_SELECTOR]("#mdbook-content > main > h2:first-child")
+      && typeof options.extract !== "function" && main.markdown.split("\n", 1)[0].slice(3).replaceAll("`", "") === headline) {
+      main.markdown = main.markdown.slice(1);
+    }
     if (headline && !hasTopHeading(main.markdown)) {
       creditLine = missingCredit(credit, extractedHtml);
       if (extraction.method === "readability" && typeof options.extract !== "function" && main.markdown.startsWith("## " + headline + "\n\n")) {

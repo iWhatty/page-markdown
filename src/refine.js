@@ -141,6 +141,12 @@ function stripSiteSuffix(title, siteName) {
  */
 export function chooseHeadline(doc, meta = {}) {
   const h1 = firstHeading(doc);
+  // A book's menu can own the only H1. Require the title to name both
+  // chapter and book before taking the chapter's opening H2 instead.
+  if (h1 && doc[DOM_QUERY_SELECTOR]?.("h1.menu-title")) {
+    const chapter = cleanHeading(doc[DOM_QUERY_SELECTOR]?.("#mdbook-content > main > h2:first-child")?.[DOM_TEXT_CONTENT]);
+    if (chapter && chapter.length <= 200 && norm(meta.documentTitle) === norm(chapter + " - " + h1)) return chapter;
+  }
   const titles = [meta.documentTitle, meta.title, meta.extractedTitle].map(norm).filter(Boolean);
   const site = norm(meta.siteName);
   if (h1 && h1.length <= 200 && norm(h1) !== site) {

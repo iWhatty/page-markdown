@@ -384,6 +384,20 @@ function isTechnicalSection(section, heading) {
 // Docusaurus's heading "anchorTargetHideOnScrollNavbar" matches "scroll", and so
 // does the scroll-mt-2 on every code block of Docker's docs.
 function withoutMisleadingNames(doc) {
+  // mdBook puts shortcut instructions outside the chapter in a CSS popup.
+  const help = doc[DOM_QUERY_SELECTOR]("#mdbook-help-container > #mdbook-help-popup");
+  if (help && !help.closest(MAIN + ", article") && help[DOM_QUERY_SELECTOR]("kbd")
+    && doc[DOM_QUERY_SELECTOR]("#mdbook-content > main")) help.remove();
+  // A dense list of annotated references can cause Readability to discard
+  // the entire explanatory box between its heading and the next section.
+  for (const box of doc[DOM_QUERY_SELECTOR_ALL]("main section > h2:first-child + div:last-child")) {
+    const [intro, list, end] = box.children;
+    if (box.children.length !== 3 || intro.localName !== "p" || list.localName !== "ul" || end.localName !== "p"
+      || !end[DOM_QUERY_SELECTOR]("code") || !list[DOM_QUERY_SELECTOR]("li > a[href] + strong")
+      || box.closest(PAGE_CHROME + ", aside, [hidden], [aria-hidden='true']") || isHiddenElement(box)
+      || box[DOM_QUERY_SELECTOR]("button, input, form, [role=button]")) continue;
+    box.replaceWith(...Array.from(box.childNodes));
+  }
   // Readability discards role=alert even on an article's inline warning.
   // Keep labelled prose while leaving dismissible alerts alone.
   for (const alert of doc[DOM_QUERY_SELECTOR_ALL]("article [role='alert']")) {
@@ -453,14 +467,15 @@ function withoutMisleadingNames(doc) {
     heading[DOM_REMOVE_ATTRIBUTE]("class");
     heading[DOM_REMOVE_ATTRIBUTE]("id");
   }
+  const headerStyle = name => name === "sticky-header" || name === "plainrowheaders";
   for (const el of Array.from(doc[DOM_QUERY_SELECTOR_ALL]("[class]"))) {
     const names = String(el[DOM_GET_ATTRIBUTE]("class")).split(/\s+/);
-    // A sticky column header controls scrolling within a data table.
-    // Readability would drop the entire table as page chrome.
-    const sticky = el.localName === "table" && names.includes("sticky-header")
+    // These classes describe data-table headers, but Readability treats
+    // names containing "header" as page chrome and drops the entire grid.
+    const dataTable = el.localName === "table" && names.some(headerStyle)
       && !isHiddenElement(el) && !el.matches("[role='presentation'], [role='none'], [aria-hidden='true']")
       && el[DOM_QUERY_SELECTOR]("tr > th + th") && el[DOM_QUERY_SELECTOR]("tr > td");
-    const kept = names.filter((name) => !LAYOUT_CLASS.test(name) && !(sticky && name === "sticky-header"));
+    const kept = names.filter((name) => !LAYOUT_CLASS.test(name) && !(dataTable && headerStyle(name)));
     if (kept.length < names.length) el[DOM_SET_ATTRIBUTE]("class", kept.join(" "));
   }
   // Readability removes what's aria-hidden, and icons in table cells usually are.
