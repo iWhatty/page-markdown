@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep the minus sign directly readable in numeric table cells, including decimals and measurements.
+
 - Keep more numbered sections and grammar examples in technical specifications. Recover missing opening headings and localized title dates.
 - Preserve copyable TeX from supported MathML annotations and simple standalone arithmetic.
 

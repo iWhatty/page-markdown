@@ -314,6 +314,9 @@ function cellText(content) {
     .replace(/\n+/g, " ")
     .replace(/\s{2,}/g, " ")
     .trim();
+  // A minus directly before a number cannot open a list. Keep the sign
+  // usable by table readers. A source backslash arrives doubled.
+  if (/^\\-\d+(?:\.\d+)?(?: ?[%°\p{L}]+)?$/u.test(text)) return text.slice(1);
   // Every pipe: Turndown escapes a literal backslash as "\\", so "\|" in the
   // content is not an escaped pipe.
   return text.replace(/\|/g, "\\|");
