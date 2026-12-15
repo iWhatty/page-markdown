@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Separate clearly linked sets of column headings in a single table and preserve variable powers such as 10ⁿ.
+
 - Keep units with their columns in supported two-level table headers. Preserve more numbered sections and tutorial examples.
 - Copy simple MathML fractions and recognized inline TeX as code. Readable capture can skip an extra document copy.
 

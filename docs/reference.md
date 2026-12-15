@@ -236,8 +236,12 @@ Markdown and model inputs. Treat incomplete observations as unknown.
   selected configuration and stock on the original page.
 - **Grouped table headers can flatten into one row.** For supported two-row
   headers in a `thead`, each column keeps its group and individual label.
-  Ambiguous groups retain separate rows. Check the original spans before
-  interpreting a measurement. Numeric punctuation stays as written.
+  When column labels change partway through a rectangular table, a new
+  Markdown table starts if each data cell explicitly identifies its row
+  and column through `headers`. This supports groups with an empty first
+  cell above the row labels. Ambiguous groups retain the original rows.
+  Check the source spans before interpreting a measurement. Numeric
+  punctuation stays as written.
 - **Math support is selective.** Simple numeric superscripts and subscripts use
   Unicode. Recognized stacked fractions use parentheses and a slash. Isolated
   TeX can use display delimiters, which require a math-aware Markdown viewer.

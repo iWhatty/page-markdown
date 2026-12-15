@@ -34,14 +34,18 @@ function paragraphAfter(img) {
 // complex content keep the normal inline conversion.
 const numericScript = Object.freeze({
   filter(node) {
-    if ((node.nodeName !== "SUP" && node.nodeName !== "SUB") || node.firstElementChild) return false;
+    if (node.nodeName !== "SUP" && node.nodeName !== "SUB") return false;
     const value = node[DOM_TEXT_CONTENT].trim();
+    // A variable can be styled inside a plain span. Never flatten a link.
+    if (node.firstElementChild && !(value === "n" && node.childNodes.length === 1
+      && node.firstElementChild.nodeName === "SPAN" && !node.firstElementChild.firstElementChild)) return false;
     // Some typeset numeric powers use an en dash as the leading minus.
     // Do not reinterpret ranges or dashes on unrelated annotations.
-    return /^[\d+−-]+$/.test(value) || (node.nodeName === "SUP" && /^–\d+$/.test(value)
+    return /^[\d+−-]+$/.test(value) || (node.nodeName === "SUP" && /^(?:–\d+|n)$/.test(value)
       && node.previousSibling?.nodeType === 3 && /\d$/.test(node.previousSibling.nodeValue));
   },
   replacement(content, node) {
+    if (node[DOM_TEXT_CONTENT].trim() === "n") return "ⁿ";
     const digits = node.nodeName === "SUP" ? "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻" : "₀₁₂₃₄₅₆₇₈₉₊₋₋";
     return node[DOM_TEXT_CONTENT].trim().replace(/^–/, "-").replace(/[\d+−-]/g, ch => digits["0123456789+−-".indexOf(ch)]);
   },
@@ -300,7 +304,7 @@ function tableInfo(table) {
     && !first[0][DOM_HAS_ATTRIBUTE]("rowspan") && columnHeaders(rows[1])
     && spanOf(first[0]) === rowCells(rows[1]).reduce((sum, cell) => sum + spanOf(cell), 0)
     ? rows[0] : null;
-  info = { layout, block, title, header: columnHeaders(rows[title ? 1 : 0]), text: new Map(), ...tableGrid(rows) };
+  info = { layout, block, title, rows, header: columnHeaders(rows[title ? 1 : 0]), text: new Map(), ...tableGrid(rows) };
   tables.set(table, info);
   return info;
 }
@@ -359,6 +363,55 @@ function groupedHeaders(table, info, width) {
   if (index === leaves.length && labels.length === width && new Set(labels).size === width) {
     return "| " + labels.join(" | ") + " |";
   }
+}
+
+// Some tables switch to new column headings halfway down. In GFM the
+// first headings would apply to every row. Split only rectangular blocks
+// where each reading explicitly names its current row and column.
+function repeatedHeaders(table, info, width, length) {
+  if (info.header || length < 4 || length !== info.rows.length) return;
+  const starts = [];
+  let columns;
+  let blank;
+  let previousHeading = false;
+  for (const [i, row] of info.rows.entries()) {
+    const cells = rowCells(row);
+    if (cells.length !== width || cells.some((cell) =>
+      cell[DOM_HAS_ATTRIBUTE]("rowspan") || cell[DOM_HAS_ATTRIBUTE]("colspan"))) return;
+    const [first, ...rest] = cells;
+    const heading = first.nodeName === "TD" && !info.text.get(first);
+    if (heading) {
+      if (previousHeading || first[DOM_HAS_ATTRIBUTE]("headers")) return;
+      if (i === 0) blank = first[DOM_GET_ATTRIBUTE]("id");
+      else starts.push(i);
+    }
+    previousHeading = heading;
+    for (const th of heading ? rest : [first]) {
+      const id = th[DOM_GET_ATTRIBUTE]("id");
+      const scope = th[DOM_GET_ATTRIBUTE]("scope");
+      const refs = th[DOM_GET_ATTRIBUTE]("headers");
+      if (th.nodeName !== "TH" || !info.text.get(th) || !id
+        || (scope && scope !== (heading ? "col" : "row")) || (refs && refs !== blank)) return;
+    }
+    if (heading) {
+      columns = rest.map((cell) => cell[DOM_GET_ATTRIBUTE]("id"));
+      continue;
+    }
+    if (!columns) return;
+    const label = first[DOM_GET_ATTRIBUTE]("id");
+    for (const [j, cell] of rest.entries()) {
+      const refs = cell[DOM_GET_ATTRIBUTE]("headers")?.trim().split(/\s+/);
+      if (cell.nodeName !== "TD" || refs?.length !== 2 || !refs.includes(label) || !refs.includes(columns[j])) return;
+    }
+  }
+  if (!starts.length || previousHeading) return;
+  const ids = new Set();
+  for (const node of table[DOM_QUERY_SELECTOR_ALL]("[id]")) {
+    const id = node[DOM_GET_ATTRIBUTE]("id");
+    if (ids.has(id)) return;
+    ids.add(id);
+  }
+  return starts;
 }
 
 function rowHeader(row) {
@@ -521,6 +574,9 @@ function tableRules(turndown) {
       });
       // GFM needs a header row; the first row serves when the table has none.
       const separator = `|${" --- |".repeat(width)}`;
+      for (const i of repeatedHeaders(node, info, width, padded.length) || []) {
+        padded[i] = `\n${padded[i]}\n${separator}`;
+      }
       const body = [padded[0], separator, ...padded.slice(1)].join("\n");
       return `\n\n${caption ? `${caption}\n\n` : ""}${titleText ? `${titleText}\n\n` : ""}${body}\n\n`;
     },

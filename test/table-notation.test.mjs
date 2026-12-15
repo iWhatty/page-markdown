@@ -16,6 +16,14 @@ test("a table symbol styled as a heading keeps its signed power of ten", () => {
   assert.equal(trial(doc, { ...options, diagnostics: "trial" }).markdown, expected);
 });
 
+test("a variable exponent on a numeric base stays distinct from multiplication", () => {
+  const html = "<table><tr><th>10<sup>n</sup></th><th>Unit</th></tr><tr><td>10<sup>3</sup></td><td>km</td></tr></table>";
+  assert.equal(htmlToMarkdown(html), "| 10ⁿ | Unit |\n| --- | --- |\n| 10³ | km |");
+  assert.equal(htmlToMarkdown('10<sup><span style="font-style:italic">n</span></sup>'), "10ⁿ");
+  assert.equal(htmlToMarkdown('10<sup><a href="/note">n</a></sup>'), "10[n](/note)");
+  assert.equal(htmlToMarkdown("<p>Note<sup>n</sup> 10<sub>n</sub> 10n</p>"), "Noten 10n 10n");
+});
+
 test("heading text, dashes in ranges and nonnumeric annotations remain ordinary text", () => {
   const html = "<h4>Notes</h4><table><tr><th>A</th><th>B</th></tr>" +
     "<tr><td>#### literal</td><td>10<sup>2–3</sup></td></tr>" +
