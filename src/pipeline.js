@@ -182,7 +182,10 @@ export function runPipeline(input, options = {}, trial = null) {
         const section = openingSection(inert, headline, extractedHtml, isHiddenElement);
         if (section) main.markdown = "## " + escapeMarkdown(section) + main.markdown.slice(3 + headline.length);
       }
-      main.markdown = `# ${headline}\n\n${creditLine}${main.markdown}`;
+      // A lifted title is plain text. A literal <textarea> here would
+      // consume the rest of the article in HTML-enabled Markdown readers.
+      const heading = escapeMarkdown(headline.replace(/[\r\n]+/g, " "));
+      main.markdown = `# ${heading}\n\n${creditLine}${main.markdown}`;
       if (trial) trial.titleAdded = true;
     }
   }

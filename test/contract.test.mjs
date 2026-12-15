@@ -1144,6 +1144,17 @@ test("the article title heading is kept (Readability lifts it out)", () => {
   assert.equal((structured.match(/^# /gm) || []).length, 1);
 });
 
+test("a lifted title stays inline text even with HTML and link syntax", () => {
+  const { document } = parseHTML("<html><body><main>Example</main></body></html>");
+  const title = "<textarea>\n[HTML](example) element";
+  const result = pageToMarkdown(document, {
+    minExtractChars: 1,
+    extract: () => ({ title, method: "main_content", html: "<p>Body stays visible.</p>" }),
+  });
+  assert.equal(result.metadata.headline, title);
+  assert.equal(result.markdown, "# \\<textarea\\> \\[HTML\\](example) element\n\nBody stays visible.");
+});
+
 test("<br> hard breaks survive cleaning", async () => {
   const { htmlToMarkdown } = await import("../src/convert.js");
   const { cleanMarkdown } = await import("../src/clean.js");
