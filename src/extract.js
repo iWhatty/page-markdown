@@ -43,7 +43,29 @@ function guidanceList(nav) {
 }
 
 function textLength(html = "") {
-  return String(html).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().length;
+  // Count UTF-16 units without constructing tag-stripped and normalized
+  // copies. A tag or whitespace run separates words, even across siblings.
+  const source = String(html);
+  const whitespace = /\s/;
+  let count = 0, separator = false, noClosingTag = false;
+  for (let i = 0; i < source.length; i++) {
+    if (source.charCodeAt(i) === 60 && !noClosingTag) {
+      const end = source.indexOf(">", i + 1);
+      if (end >= 0) {
+        i = end;
+        separator = true;
+        continue;
+      }
+      // An unterminated tail is literal. Avoid rescanning it for each '<'.
+      noClosingTag = true;
+    }
+    if (whitespace.test(source[i])) separator = true;
+    else {
+      count += separator && count ? 2 : 1;
+      separator = false;
+    }
+  }
+  return count;
 }
 
 function bodyHtml(doc, trial) {
@@ -236,13 +258,16 @@ function articleWithoutComments(root, articleHtml) {
 }
 
 // Readability chose a container above <main>, and the site's menu came with it.
-function keptSiteMenu(doc, main, kept) {
+function keptSiteMenu(doc, main, getKept) {
   if (!main) return false;
+  const menus = Array.from(doc[DOM_QUERY_SELECTOR_ALL]("nav, [role='navigation']")).filter(nav => !main.contains(nav));
+  if (!menus.length) return false;
+  const kept = getKept();
   const text = withoutSpaces(main[DOM_TEXT_CONTENT] || "");
   if (!kept.includes(text.slice(text.length >> 1, (text.length >> 1) + MENU_SAMPLE_CHARS))) return false;
-  return Array.from(doc[DOM_QUERY_SELECTOR_ALL]("nav, [role='navigation']")).some((nav) => {
+  return menus.some((nav) => {
     const menu = withoutSpaces(nav[DOM_TEXT_CONTENT] || "").slice(0, MENU_SAMPLE_CHARS);
-    return !main.contains(nav) && menu.length === MENU_SAMPLE_CHARS && kept.includes(menu);
+    return menu.length === MENU_SAMPLE_CHARS && kept.includes(menu);
   });
 }
 
@@ -290,6 +315,32 @@ function lostDataTable(root, available, html, keptText) {
 // overflow-hidden, md:hidden.
 const LAYOUT_CLASS = /^(?:\S+:)?(?:-?scroll-[mp][a-z]?-\S+|overflow(?:-[xy])?-(?:hidden|scroll)|(?<=:)hidden)$/;
 
+// An example about headers can have "header" in its generated section ID.
+// A reference list can similarly be mistaken for a related-content widget.
+// Require the slug or each reference number to agree with the visible text.
+function isTechnicalSection(section, heading) {
+  if (section?.localName !== "section" || section[DOM_FIRST_ELEMENT_CHILD] !== heading
+    || section.children.length !== 2) return false;
+  const id = section[DOM_GET_ATTRIBUTE]("id");
+  if (!id || (id !== "related" && !/header/i.test(id))) return false;
+  if (!section.closest(MAIN + ", article") || isHiddenElement(section)
+    || section.closest(PAGE_CHROME + ", aside, [hidden], [aria-hidden='true']")) return false;
+  const body = heading.nextElementSibling;
+  if (id !== "related") {
+    return section.classList.contains("example") && body.localName === "pre"
+      && body[DOM_FIRST_ELEMENT_CHILD]?.localName === "code"
+      && heading[DOM_TEXT_CONTENT].trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") === id;
+  }
+  if (body.localName !== "ul" || body.children.length < 2) return false;
+  return Array.from(body.children).every(item => {
+    const link = item[DOM_FIRST_ELEMENT_CHILD];
+    if (item.localName !== "li" || item.children.length !== 1 || link.localName !== "a"
+      || item[DOM_TEXT_CONTENT].trim() !== link[DOM_TEXT_CONTENT].trim()) return false;
+    const number = /^([A-Z]+\d+):\s+\S/.exec(link[DOM_TEXT_CONTENT].trim());
+    return number && link[DOM_GET_ATTRIBUTE]("href")?.endsWith("/" + number[1]);
+  });
+}
+
 // Readability scores class and id names, and removes what looks like clutter:
 // Docusaurus's heading "anchorTargetHideOnScrollNavbar" matches "scroll", and so
 // does the scroll-mt-2 on every code block of Docker's docs.
@@ -309,6 +360,7 @@ function withoutMisleadingNames(doc) {
       && !isHiddenElement(el) && el[DOM_GET_ATTRIBUTE]("aria-hidden") !== "true") el.replaceWith(...Array.from(el.childNodes));
   }
   for (const heading of Array.from(doc[DOM_QUERY_SELECTOR_ALL]("h1, h2, h3, h4, h5, h6"))) {
+    if (isTechnicalSection(heading.parentElement, heading)) heading.parentElement[DOM_REMOVE_ATTRIBUTE]("id");
     // Generated specifications use aliases such as "header.fields" around
     // numbered sections. Readability mistakes these IDs for page headers.
     // Limit the change to a single-section wrapper on the extractor copy.
@@ -364,7 +416,12 @@ function withoutMisleadingNames(doc) {
   }
   for (const el of Array.from(doc[DOM_QUERY_SELECTOR_ALL]("[class]"))) {
     const names = String(el[DOM_GET_ATTRIBUTE]("class")).split(/\s+/);
-    const kept = names.filter((name) => !LAYOUT_CLASS.test(name));
+    // A sticky column header controls scrolling within a data table.
+    // Readability would drop the entire table as page chrome.
+    const sticky = el.localName === "table" && names.includes("sticky-header")
+      && !isHiddenElement(el) && !el.matches("[role='presentation'], [role='none'], [aria-hidden='true']")
+      && el[DOM_QUERY_SELECTOR]("tr > th + th") && el[DOM_QUERY_SELECTOR]("tr > td");
+    const kept = names.filter((name) => !LAYOUT_CLASS.test(name) && !(sticky && name === "sticky-header"));
     if (kept.length < names.length) el[DOM_SET_ATTRIBUTE]("class", kept.join(" "));
   }
   // Readability removes what's aria-hidden, and icons in table cells usually are.
@@ -489,22 +546,24 @@ function extract(doc, options, includeErrorDetail) {
   if (kept < minChars) return tooLittle("extracted_text_below_minimum", result.title);
   if (result.method === "readability") {
     const share = options.minExtractShare ?? DEFAULT_MIN_EXTRACT_SHARE;
-    const keptText = withoutSpaces(htmlText(result.html));
+    // Covered articles without external menus need only the length.
+    let keptText;
+    const getKept = () => keptText ??= withoutSpaces(htmlText(result.html));
     // Serialize and measure each candidate once, including long forum threads.
     const missing = (el, available) => {
       if (kept < available * share && available - kept >= MIN_MISSED_CHARS) {
         return "extracted_small_share_of_page";
       }
       if (kept < available * share * SECTION_SHARE_FACTOR) {
-        if (lostMostSections(el, keptText)) return "extracted_few_sections_of_page";
-        if (available - kept >= MIN_MISSED_CHARS && lostDataTable(el, available, result.html, keptText)) {
+        if (lostMostSections(el, getKept())) return "extracted_few_sections_of_page";
+        if (available - kept >= MIN_MISSED_CHARS && lostDataTable(el, available, result.html, getKept())) {
           return "extracted_missing_data_table";
         }
       }
       return "";
     };
     const main = doc[DOM_QUERY_SELECTOR](MAIN);
-    const siteMenu = keptSiteMenu(doc, main, keptText);
+    const siteMenu = keptSiteMenu(doc, main, getKept);
     // The fallback only removes content. Its unpruned HTML is therefore
     // an upper bound for both share tests. Use the same serialized length
     // (including entities) as the fallback, not textContent. Site menus
@@ -515,7 +574,7 @@ function extract(doc, options, includeErrorDetail) {
         && (!share || kept >= textLength(source[DOM_INNER_HTML]) * share * SECTION_SHARE_FACTOR)) return result;
     }
     const root = mainContentRoot(doc, main);
-    const discussion = typeof mode === "function" ? null : linkedDiscussion(root, kept, keptText, share);
+    const discussion = typeof mode === "function" ? null : linkedDiscussion(root, kept, getKept(), share);
     if (discussion) {
       const { thread, fallbackReason } = discussion;
       if (options.trial) options.trial.select(thread);

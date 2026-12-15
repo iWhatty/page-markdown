@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep more technical examples and tables with sticky headings in readable capture. Reduce temporary allocations when measuring article text.
+
 - Separate clearly linked sets of column headings in a single table and preserve variable powers such as 10ⁿ.
 
 - Keep units with their columns in supported two-level table headers. Preserve more numbered sections and tutorial examples.
