@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { VERSION } from "page-markdown";
 import { parseHTML } from "linkedom";
 import { pageToMarkdown as trialCapture } from "page-markdown/trial";
 import { capturePage, captureSelection } from "./browser.mjs";
@@ -13,6 +15,9 @@ const original = document.toString();
 const expected = "# Minutes\n\nSee [notes](https://example.org/reports/notes).";
 
 const page = capturePage(document);
+const manifest = JSON.parse(readFileSync("node_modules/page-markdown/package.json", "utf8"));
+assert.equal(VERSION, manifest.version);
+assert.equal(page.version, manifest.version);
 assert.equal(page.metadata.url, url);
 assert.equal(page.metadata.title, "Agenda");
 assert.ok(page.markdown.includes(expected));
@@ -38,5 +43,6 @@ assert.equal(captureSaved(alternate, url).extraction.emptyOutput, true);
 assert.ok(recovered.warnings.some(message => message.includes("noscript")));
 
 const trial = trialCapture(document, { diagnostics: "trial" });
+assert.equal(trial.version, manifest.version);
 assert.equal(trial.diagnostics.schema, "page-markdown.trial.v1");
 assert.equal(trial.markdown, page.markdown);
