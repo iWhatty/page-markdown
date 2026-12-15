@@ -25,6 +25,22 @@ test("code examples about headers survive with their numbered cross-references",
   assert.equal(doc.toString(), before);
 });
 
+test("a related-controls example can introduce the code with one paragraph", () => {
+  const block = '<section class="example" id="example-3-related-controls">' +
+    '<h3>Example 3: Related controls</h3><p>Group the fields.</p>' +
+    '<pre><code>&lt;fieldset&gt;</code></pre></section>';
+  const doc = input(block);
+  const before = doc.toString();
+  const { markdown } = pageToMarkdown(doc, options);
+  assert.match(markdown, /Related controls[\s\S]*Group the fields[\s\S]*<fieldset>/);
+  assert.equal(markdown, trial(doc, { ...options, diagnostics: "trial" }).markdown);
+  assert.equal(doc.toString(), before);
+  for (const other of [block.replace("<p>", "<p>More</p><p>"), block.replace("example-3-", "other-"),
+    block.replace('class="example"', 'class="links"')]) {
+    assert.doesNotMatch(pageToMarkdown(input(other), options).markdown, /<fieldset>/);
+  }
+});
+
 test("unmatched site headers and related cards remain outside the article", () => {
   for (const body of [
     example.replace("example-2-column-headers", "site-header"),

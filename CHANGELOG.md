@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Keep more technical examples and tables with sticky headings in readable capture. Reduce temporary allocations when measuring article text.
+- Keep more technical examples and tables with sticky headings in readable capture. Skip unnecessary HTML serialization when the extracted article already covers the page.
 
 - Separate clearly linked sets of column headings in a single table and preserve variable powers such as 10ⁿ.
 

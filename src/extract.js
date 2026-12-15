@@ -68,6 +68,44 @@ function textLength(html = "") {
   return count;
 }
 
+// A covered article need not serialize the fallback just to measure it.
+// Bound HTML text by counting every UTF-16 unit, the longest standard HTML
+// escape (&nbsp;), and one possible separator per run. If the bound is
+// inconclusive, use the original serialized comparison without guessing.
+function coveredSource(root, kept, share) {
+  const escapes = /[&<>\u00a0]/g;
+  let count = 0;
+  // Named controls on forms can shadow properties used for traversal.
+  let node = root.localName === "form" || typeof root.localName !== "string" ? null : root.firstChild;
+  while (node) {
+    if (node.nodeType === 3) {
+      const text = node.nodeValue;
+      count += text.length + 1;
+      while (escapes.test(text)) count += 5;
+    } else if (node.nodeType === 1) {
+      if (node.localName === "form" || typeof node.localName !== "string") break;
+      // A literal '>' inside a quoted attribute can end textLength's tag
+      // early. Bound that entire subtree, including any exposed markup.
+      let opaque = node.localName === "template";
+      const attrs = node.attributes;
+      for (let i = 0; !opaque && i < attrs.length; i++) {
+        opaque = attrs[i].value.includes(">") || attrs[i].name.includes(">");
+      }
+      if (opaque) count += node.outerHTML.length + 1;
+      else if (node.firstChild) {
+        node = node.firstChild;
+        continue;
+      }
+    } else if (node.nodeType === 8) count += node.nodeValue.length + 8;
+    else break;
+    if (count * share * SECTION_SHARE_FACTOR > kept) break;
+    while (node !== root && !node.nextSibling) node = node.parentNode;
+    if (node === root) return true;
+    node = node.nextSibling;
+  }
+  return kept >= textLength(root[DOM_INNER_HTML]) * share * SECTION_SHARE_FACTOR;
+}
+
 function bodyHtml(doc, trial) {
   if (trial) trial.select(doc.body || doc[DOM_DOCUMENT_ELEMENT]);
   return (doc.body || doc[DOM_DOCUMENT_ELEMENT])?.[DOM_INNER_HTML] || "";
@@ -320,18 +358,19 @@ const LAYOUT_CLASS = /^(?:\S+:)?(?:-?scroll-[mp][a-z]?-\S+|overflow(?:-[xy])?-(?
 // Require the slug or each reference number to agree with the visible text.
 function isTechnicalSection(section, heading) {
   if (section?.localName !== "section" || section[DOM_FIRST_ELEMENT_CHILD] !== heading
-    || section.children.length !== 2) return false;
+    || section.children.length < 2 || section.children.length > 3) return false;
   const id = section[DOM_GET_ATTRIBUTE]("id");
-  if (!id || (id !== "related" && !/header/i.test(id))) return false;
+  if (!id || !/header|(?:^|-)related(?:-|$)/i.test(id)) return false;
   if (!section.closest(MAIN + ", article") || isHiddenElement(section)
     || section.closest(PAGE_CHROME + ", aside, [hidden], [aria-hidden='true']")) return false;
   const body = heading.nextElementSibling;
   if (id !== "related") {
-    return section.classList.contains("example") && body.localName === "pre"
-      && body[DOM_FIRST_ELEMENT_CHILD]?.localName === "code"
+    const block = body.localName === "p" ? body.nextElementSibling : body;
+    return section.classList.contains("example") && block?.localName === "pre" && !block.nextElementSibling
+      && block[DOM_FIRST_ELEMENT_CHILD]?.localName === "code"
       && heading[DOM_TEXT_CONTENT].trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") === id;
   }
-  if (body.localName !== "ul" || body.children.length < 2) return false;
+  if (body.nextElementSibling || body.localName !== "ul" || body.children.length < 2) return false;
   return Array.from(body.children).every(item => {
     const link = item[DOM_FIRST_ELEMENT_CHILD];
     if (item.localName !== "li" || item.children.length !== 1 || link.localName !== "a"
@@ -571,7 +610,7 @@ function extract(doc, options, includeErrorDetail) {
     if (!siteMenu && !options.trial && typeof mode !== "function") {
       const source = main || doc.body || doc[DOM_DOCUMENT_ELEMENT];
       if ((!share || source.localName !== "body" || !source[DOM_QUERY_SELECTOR]("tr[id] .comment"))
-        && (!share || kept >= textLength(source[DOM_INNER_HTML]) * share * SECTION_SHARE_FACTOR)) return result;
+        && (!share || coveredSource(source, kept, share))) return result;
     }
     const root = mainContentRoot(doc, main);
     const discussion = typeof mode === "function" ? null : linkedDiscussion(root, kept, getKept(), share);
