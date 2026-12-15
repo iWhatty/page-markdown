@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep a code example that follows a recovered introduction in technical articles.
+
 - Show HTML tags in page titles as text so readers can still display the article that follows.
 
 - Keep more technical examples and tables with sticky headings in readable capture. Skip unnecessary HTML serialization when the extracted article already covers the page.

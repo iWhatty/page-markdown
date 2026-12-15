@@ -26,6 +26,22 @@ function startsAlike(a, b) {
   return n >= MIN_LEAD_CHARS && a.slice(0, n) === b.slice(0, n);
 }
 
+// A headingless introduction can lose its adjacent example along with the
+// summary. Restore only the code block, never the wrapper's controls.
+function leadExample(p, extracted, hidden) {
+  const section = p.parentElement;
+  if (section?.localName !== "section" || section.firstElementChild !== p || section.children.length !== 2
+    || !section.closest("main, article, [role=main]")) return "";
+  const sibling = p.nextElementSibling;
+  const pre = sibling.matches("div.code-example") ? sibling.lastElementChild : sibling;
+  const code = pre?.firstElementChild;
+  if (pre?.localName !== "pre" || pre.children.length !== 1 || code.localName !== "code" || code.children.length
+    || code.closest("nav, aside, footer, [aria-hidden=true]")) return "";
+  for (let el = code; el; el = el.parentElement) if (hidden(el)) return "";
+  const sample = withoutSpaces(norm(code[DOM_TEXT_CONTENT]));
+  return sample && !extracted.includes(sample) ? pre.outerHTML + "\n" : "";
+}
+
 /**
  * Many sites state their summary as both the meta description and the first
  * paragraph. Extractors can drop that paragraph when it sits in a section
@@ -38,6 +54,10 @@ function startsAlike(a, b) {
  * @returns {{ html: string, recovered: boolean }}
  */
 export function recoverLeadParagraph(html, doc, description) {
+  return recoverIntroduction(html, doc, description);
+}
+
+export function recoverIntroduction(html, doc, description, hidden) {
   const lead = norm(description);
   if (lead.length < MIN_LEAD_CHARS) return { html, recovered: false };
   const extracted = withoutSpaces(norm(htmlText(html)));
@@ -46,7 +66,8 @@ export function recoverLeadParagraph(html, doc, description) {
     const text = norm(p[DOM_TEXT_CONTENT]);
     if (text.length < MIN_LEAD_CHARS || !startsAlike(text, lead)) continue;
     if (extracted.includes(withoutSpaces(text.slice(0, 80)))) return { html, recovered: false };
-    return { html: `${p.outerHTML}\n${html}`, recovered: true };
+    const example = hidden ? leadExample(p, extracted, hidden) : "";
+    return { html: `${p.outerHTML}\n${example}${html}`, recovered: true };
   }
   return { html, recovered: false };
 }

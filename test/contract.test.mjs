@@ -1188,6 +1188,28 @@ test("lead recovery never duplicates a paragraph the extractor kept", () => {
   assert.equal(run("source-capture/article.html").extraction.leadRecovered, undefined);
 });
 
+test("readable introductions recover one visible example without its controls", async () => {
+  const { recoverIntroduction, recoverLeadParagraph } = await import("../src/refine.js");
+  const { isHiddenElement } = await import("../src/extract.js");
+  const lead = "The title element identifies a document in the browser tab and bookmarks.";
+  const block = "<pre><code>&lt;title&gt;Sample&lt;/title&gt;</code></pre>";
+  const example = '<div class="code-example"><button>Copy</button>' + block + "</div>";
+  const doc = (extra, tag = "main") => parseHTML(
+    `<${tag}><section><p>${lead}</p>${extra}</section></${tag}>`
+  ).document;
+  const body = "<h2>Attributes</h2>";
+  const plain = `<p>${lead}</p>\n`;
+  const capture = (source, html = body) => recoverIntroduction(html, source, lead, isHiddenElement).html;
+  assert.equal(capture(doc(example)), plain + block + "\n" + body);
+  assert.equal(capture(doc(example), block + body), plain + block + body);
+  assert.equal(recoverLeadParagraph(body, doc(example), lead).html, plain + body);
+  assert.equal(capture(doc(example, "aside")), plain + body);
+  for (const extra of [example.replace("<div", "<div hidden"), example.replace("<pre", '<pre aria-hidden="true"'),
+    example + "<p>More</p>", "<div>" + block + "</div>", "<pre>Unrelated</pre>"]) {
+    assert.equal(capture(doc(extra)), plain + body);
+  }
+});
+
 test("lead recovery needs a real description match", async () => {
   const { recoverLeadParagraph } = await import("../src/refine.js");
   const doc = load("regression/lead-section.html");

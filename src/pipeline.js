@@ -7,7 +7,7 @@ import { extractForCapture, isHiddenElement } from "./extract.js";
 import { htmlToMarkdown } from "./convert.js";
 import { cleanMarkdown, applyMode, mapOutsideFences } from "./clean.js";
 import { collectMetadata, visibleAttribution, reviewByline } from "./metadata.js";
-import { recoverLeadParagraph, chooseHeadline, htmlText, openingSection } from "./refine.js";
+import { recoverIntroduction, chooseHeadline, htmlText, openingSection } from "./refine.js";
 import { collectPageFacts, pageFactsMarkdown, escapeMarkdown } from "./facts.js";
 import { recoverProduct } from "./product.js";
 import { removeHiddenText, hiddenTextOmissions } from "./hidden.js";
@@ -152,7 +152,9 @@ export function runPipeline(input, options = {}, trial = null) {
   let extractedHtml = extraction.html;
   let leadRecovered = false;
   if (extraction.method !== "full_page" && options.recoverLead !== false) {
-    ({ html: extractedHtml, recovered: leadRecovered } = recoverLeadParagraph(extractedHtml, inert, pageMetadata.description));
+    const builtIn = extraction.method === "readability" && typeof options.extract !== "function";
+    ({ html: extractedHtml, recovered: leadRecovered } = recoverIntroduction(extractedHtml, inert,
+      pageMetadata.description, builtIn ? isHiddenElement : undefined));
   }
   const headline = chooseHeadline(inert, { ...pageMetadata, extractedTitle: extraction.title });
   let productAdded = false;
