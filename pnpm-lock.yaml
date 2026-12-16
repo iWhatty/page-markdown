@@ -12,8 +12,8 @@ importers:
         specifier: 0.6.0
         version: 0.6.0
       text-sanctifier:
-        specifier: 1.3.18
-        version: 1.3.18
+        specifier: 1.3.19
+        version: 1.3.19
       turndown:
         specifier: 7.2.4
         version: 7.2.4
@@ -250,8 +250,8 @@ packages:
   nth-check@2.1.1:
     resolution: {integrity: sha512-lqjrjmaOoAnWfMmBPL+XNnynZh2+swxiX3WUE0s4yEHI6m+AwrK2UZOimIRl3X/4QctVqS8AiZjFqyOGrMXb/w==}
 
-  text-sanctifier@1.3.18:
-    resolution: {integrity: sha512-s9doIUBwymWVzzhjpGQQerqQdNZMGciY8cK+U3RThkAaPxq9ZjXZbo7/E+XH8Eq5Z1CMCgGBS4+i1DhxCvia8g==}
+  text-sanctifier@1.3.19:
+    resolution: {integrity: sha512-Kr+dYYua+7iz23u7+8UVhgOEvMWa1R3eY9n99VcW9qpIj+axfkovxAkPjj6szx5pBmr0Zqecx+4la32jDh/o1w==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -437,7 +437,7 @@ snapshots:
     dependencies:
       boolbase: 1.0.0
 
-  text-sanctifier@1.3.18: {}
+  text-sanctifier@1.3.19: {}
 
   turndown@7.2.4:
     dependencies:

@@ -12,7 +12,7 @@ import { collectPageFacts, pageFactsMarkdown, escapeMarkdown } from "./facts.js"
 import { recoverProduct } from "./product.js";
 import { removeHiddenText, hiddenTextOmissions } from "./hidden.js";
 
-export const VERSION = "0.4.0";
+export const VERSION = "0.4.1";
 
 function documentOf(input) {
   if (input?.nodeType === 9) return input;

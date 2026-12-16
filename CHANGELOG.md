@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Removing hidden text uses less temporary memory on pages with many short hidden runs.
+
 ## 0.4.0
 
 ### Upgrading
